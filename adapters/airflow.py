@@ -1,0 +1,172 @@
+import asyncio
+import json
+import os
+
+import httpx
+
+from adapters.replay import LOG_LIMIT, AdapterError, ReplayAdapter, read_scenario_file, redact_evidence
+from app.tool_contracts import (
+    ActionProposal, DagRequest, DagStructure, DagTask, FailedRuns, HistoryMeasurements, ListRuns,
+    ProposalRequest, ReferenceRun, RunHistory, SourceMeasurements, SourceRequest, SourceSnapshot,
+    TaskLog, TaskRequest,
+)
+
+AIRFLOW_VERSION = "3.3.2"
+MAX_RESPONSE_BYTES = 256 * 1024
+TOKEN_PATH = "/auth/token"
+
+
+class AirflowAdapter(ReplayAdapter):
+    """Read only the disposable sandbox through the pinned Airflow API."""
+
+    def __init__(self):
+        super().__init__()
+        self._password = os.environ.get("AIRFLOW_SANDBOX_PASSWORD", "")
+        try:
+            port = int(os.environ.get("AIRFLOW_PORT", "8080"))
+            if not 1 <= port <= 65535:
+                raise ValueError
+        except ValueError:
+            raise AdapterError("Invalid local Airflow port.") from None
+        self._client = httpx.AsyncClient(
+            base_url=f"http://127.0.0.1:{port}", trust_env=False, follow_redirects=False,
+            timeout=httpx.Timeout(5, connect=2), headers={"Accept-Encoding": "identity"},
+        )
+        self._token = ""
+        self._auth_lock = asyncio.Lock()
+        self._source_fixtures = json.loads(read_scenario_file("fixtures", "catalog.json"))
+
+    async def close(self):
+        await self._client.aclose()
+
+    async def _read_json(self, method, path, **kwargs):
+        try:
+            async with self._client.stream(method, path, **kwargs) as response:
+                if response.status_code == 404:
+                    raise AdapterError("The sandbox resource is unavailable in Airflow.")
+                if response.status_code in {401, 403}:
+                    raise AdapterError("Airflow denied the sandbox request.")
+                if not response.is_success:
+                    raise AdapterError("Airflow returned an unexpected response.")
+                if response.headers.get("content-encoding", "identity") != "identity":
+                    raise AdapterError("Airflow returned an unsupported response encoding.")
+                body = bytearray()
+                async for chunk in response.aiter_raw(chunk_size=16_384):
+                    if len(body) + len(chunk) > MAX_RESPONSE_BYTES:
+                        raise AdapterError("Airflow response exceeded the evidence limit.")
+                    body.extend(chunk)
+            payload = json.loads(body)
+            if not isinstance(payload, dict):
+                raise ValueError
+            return payload
+        except httpx.TransportError:
+            raise AdapterError("Could not reach the local Airflow API within its connection limits.") from None
+        except ValueError:
+            raise AdapterError("Airflow returned invalid evidence.") from None
+
+    async def _get(self, path, **params):
+        if not self._token:
+            async with self._auth_lock:
+                if not self._token:
+                    await self._authenticate()
+        return await self._read_json(
+            "GET", f"/api/v2{path}", params=params, headers={"Authorization": f"Bearer {self._token}"},
+        )
+
+    async def _authenticate(self):
+        if not self._password:
+            raise AdapterError("Set the server-side Airflow sandbox password.")
+        payload = await self._read_json("POST", TOKEN_PATH, json={"username": "sandbox", "password": self._password})
+        token = payload.get("access_token")
+        if not isinstance(token, str) or not token or len(token) > 8192:
+            raise AdapterError("Airflow returned invalid authentication data.")
+        version = await self._read_json("GET", "/api/v2/version", headers={"Authorization": f"Bearer {token}"})
+        if version.get("version") != AIRFLOW_VERSION:
+            raise AdapterError("Airflow version does not match the sandbox pin.")
+        self._token = token
+
+    async def _event(self, task_path, attempt, prefix):
+        content = (await self._get(f"{task_path}/logs/{attempt}", full_content="true"))["content"]
+        lines = content.splitlines() if isinstance(content, str) else content
+        for line in lines:
+            if isinstance(line, str):
+                try:
+                    line = json.loads(line)
+                except ValueError:
+                    pass
+            event = line.get("event", "") if isinstance(line, dict) else line
+            if isinstance(event, str) and event.startswith(prefix):
+                return redact_evidence(event.removeprefix(prefix).strip(), self._password, self._token)
+        raise AdapterError("The sandbox task log does not contain the expected evidence.")
+
+    async def _failed_task(self, request):
+        self.case_for(request)
+        path = f"/dags/{request.dag_id}/dagRuns/{request.run_id}/taskInstances/{request.task_id}"
+        item = await self._get(path)
+        if item["state"] != "failed" or item["map_index"] != -1:
+            raise AdapterError("The sandbox task is not a single failed task instance.")
+        return path, item["try_number"]
+
+    async def get_failed_runs(self, request: ListRuns) -> FailedRuns:
+        payload = await self._get("/dags/~/dagRuns", limit=100, state="failed", run_id_pattern="pr02_trial_%")
+        if payload["total_entries"] > 100:
+            raise AdapterError("The sandbox run list exceeded its evidence limit.")
+        failures = {(item["dag_id"], item["dag_run_id"]) for item in payload["dag_runs"] if item["state"] == "failed"}
+        runs = [case.failed_run for dag, case in self.cases.items() if (dag, case.failed_run.run_id) in failures]
+        return FailedRuns(runs=runs[:request.limit])
+
+    async def get_task_logs(self, request: TaskRequest) -> TaskLog:
+        case = self.case_for(request)
+        path, attempt = await self._failed_task(request)
+        message = await self._event(path, attempt, "PR02_DIAGNOSTIC ")
+        return TaskLog(
+            **request.model_dump(), state="failed", try_number=attempt, message=message[:LOG_LIMIT],
+            evidence_id=f"{case.evidence_key}:task_log",
+        )
+
+    async def get_dag_structure(self, request: DagRequest) -> DagStructure:
+        case = self.case_for(request)
+        payload = await self._get(f"/dags/{request.dag_id}/tasks")
+        tasks = [
+            DagTask(task_id=item["task_id"], downstream_task_ids=sorted(item["downstream_task_ids"]))
+            for item in sorted(payload["tasks"], key=lambda item: item["task_id"])
+        ]
+        if tasks != case.dag_structure:
+            raise AdapterError("The current DAG differs from the approved sandbox structure.")
+        return DagStructure(dag_id=request.dag_id, tasks=tasks, evidence_id=f"{case.evidence_key}:dag_structure")
+
+    async def get_run_history(self, request: DagRequest) -> RunHistory:
+        case = self.case_for(request)
+        run = case.run_history.run_id
+        path = f"/dags/{request.dag_id}/dagRuns/{run}"
+        prior = await self._get(path)
+        task_path = f"{path}/taskInstances/{case.task_log.task_id}"
+        task = await self._get(task_path)
+        if prior["state"] != "success" or task["state"] != "success":
+            raise AdapterError("The sandbox reference run did not succeed.")
+        measurements = HistoryMeasurements.model_validate_json(
+            await self._event(task_path, task["try_number"], "PR02_BASELINE ")
+        )
+        return RunHistory(
+            dag_id=request.dag_id, evidence_id=f"{case.evidence_key}:history",
+            reference=ReferenceRun(run_id=run, state="success", measurements=measurements),
+        )
+
+    async def check_source_file(self, request: SourceRequest) -> SourceSnapshot:
+        case = self.case_for(request)
+        await self._require_failed_run(request)
+        snapshot = SourceMeasurements.model_validate(self._source_fixtures[case.case_id]["source"])
+        return SourceSnapshot(
+            **request.model_dump(), observations=snapshot, evidence_id=f"{case.evidence_key}:source",
+        )
+
+    async def _require_failed_run(self, request):
+        item = await self._get(f"/dags/{request.dag_id}/dagRuns/{request.run_id}")
+        if item["state"] != "failed":
+            raise AdapterError("The sandbox run is no longer failed.")
+
+    async def propose_action(self, request: ProposalRequest) -> ActionProposal:
+        self.case_for(request)
+        await self._require_failed_run(request)
+        _, attempt = await self._failed_task(request)
+        return self.proposal(request, attempt)
