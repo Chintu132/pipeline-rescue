@@ -197,6 +197,17 @@ def money(inputs, outputs, input_rate):
     return (inputs * Decimal(input_rate) + outputs * Decimal(PRICING["output"])) / 1_000_000
 
 
+def trace_payload(steps):
+    result = []
+    for step in steps:
+        payload = asdict(step)
+        usage = payload["usage"]
+        if usage is not None and usage["estimated_cost_usd"] is not None:
+            usage["estimated_cost_usd"] = str(usage["estimated_cost_usd"])
+        result.append(payload)
+    return result
+
+
 async def investigate(session, model, recording):
     selected = TaskRequest(
         dag_id=recording["failed_run"]["dag_id"], run_id=recording["failed_run"]["run_id"],
@@ -326,7 +337,7 @@ async def evaluate(path, ledger, budget):
                     )
                     start = len(journal.requests)
                     selected, agent, diagnosis, proposal, error, elapsed = await investigate(session, model, recording)
-                    trace = [asdict(step) for step in agent.trace]
+                    trace = trace_payload(agent.trace)
                     diagnosis = diagnosis.model_dump(mode="json") if diagnosis else None
                     evidence = {key: value.model_dump(mode="json") for key, value in agent.evidence.items()}
                     row = score_case(

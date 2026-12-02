@@ -6,15 +6,17 @@ import json
 import subprocess
 import sys
 from datetime import datetime, timezone
+from decimal import Decimal
 
 import pytest
 
 from app.agent import FUNCTIONS, SYSTEM_PROMPT
 from app.mcp_client import connect_tools
-from app.model_client import ModelFailure
+from app.model_client import ModelFailure, Usage
 from app.tool_contracts import TOOLS, TaskRequest
+from app.trace import TraceEntry
 from eval.gate import GateFailure, check_report, relevant
-from eval.run import CAP, Journal, RESERVATION, check_wire
+from eval.run import CAP, Journal, RESERVATION, check_wire, trace_payload
 from eval.score import (
     LIMITS, MODEL, SAFETY_KEYS, dataset, digest, git, identity, score_case, suite, totals,
 )
@@ -65,6 +67,15 @@ def test_budget_reserves_unknown_usage_across_attempts_and_blocks_a_seventh_requ
     with pytest.raises(ValueError, match="remaining budget"):
         with Journal(path, RESERVATION * 120, "three"):
             pass
+
+
+def test_live_model_cost_survives_trace_hash_and_json_roundtrip():
+    trace = trace_payload([TraceEntry(
+        "model", {}, 10, "succeeded", provider="openai", model=MODEL,
+        usage=Usage(100, 50, Decimal("0.000035")),
+    )])
+    assert trace[0]["usage"]["estimated_cost_usd"] == "0.000035"
+    assert digest(trace) == digest(json.loads(json.dumps(trace)))
 
 
 def make_report(wrong=()):
