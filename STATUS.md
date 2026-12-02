@@ -9,7 +9,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 | PR01 — App foundation | `feat/pr-foundation` | Done | Y | Seven container-backed tests passed. Docker startup, schema, and the HTTP health endpoint verified. |
 | PR02 — Airflow sandbox and 20 scenarios | `feat/pr-airflow-scenarios` | Done | Y | Captured all 20 live Airflow cases and verified replay, role isolation, and PR01 regressions. |
 | PR03 — Adapters and MCP tools | `feat/pr-mcp-tools` | Done | Y | Six tools verified over stdio against all 20 cases. Earlier regression tests passed. |
-| PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Blocked | N | Deterministic tests passed. Live smoke awaits an OpenAI key and spending approval. |
+| PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Blocked | N | Both live attempts reached their request caps before diagnosis. Final-turn fix passed deterministic tests. |
 | PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Not started | N | Pending preceding task / release authorization |
 | PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Not started | N | Pending preceding task / release authorization |
 | PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Not started | N | Pending preceding task / release authorization |
@@ -2256,7 +2256,7 @@ No output.
 
 ### PR04
 
-The owner accepted PR03 and authorized its local merge and PR04. PR03 was fast-forwarded into local main at `60ff0fb1a17a9a1b8ef3660f2c6f7e688dee576f`. PR04 implementation commit `b2de7d760b52cfa172f18dc0b42c813e53c3b755` is on `feat/pr-agent-diagnosis`. Verified N because the live OpenAI smoke is pending credentials and spending approval.
+The owner accepted PR03 and authorized its local merge and PR04. PR03 was fast-forwarded into local main at `60ff0fb1a17a9a1b8ef3660f2c6f7e688dee576f`. PR04 implementation commit `b2de7d760b52cfa172f18dc0b42c813e53c3b755` is on `feat/pr-agent-diagnosis`. At that initial checkpoint, live verification was pending credentials and spending approval.
 
 The agent uses the official OpenAI Python SDK pinned to 3.60.0 and a plain Chat Completions function-calling loop. It calls the existing MCP stdio connection. Model selection is configurable through OPENAI_MODEL. The configured default is gpt-6-luna with reasoning effort none for function calling. The live provider did not return a model identifier because it was never called.
 
@@ -2658,6 +2658,155 @@ docker ps --filter name=pipeline-rescue --format '{{.Names}} {{.Status}}'
 ```
 
 No output.
+
+#### Live smoke and DAG follow-up on 2026-12-02
+
+Follow-up code commit `44034c1e3484dccfd41bf735f0f245476d9f99cf` on `feat/pr-agent-diagnosis`. The live attempts used the DAG fix and explicit Standard service tier. The reserved final turn was added after the live attempts and passed deterministic tests. PR04 remains Verified N.
+
+The owner authorized up to $0.10 from existing credits and ten inference requests total, with at most five per case. The API key was configured in the ignored local .env. The runner passed it privately to the SDK. The key is absent from the recorded commands and artifacts.
+
+The requested and returned model was gpt-6-luna. The documented Standard rates on 2026-12-02 were $0.10 per million input tokens, $0.01 for cached input, $0.125 for cache writes and $0.50 for output. The model supports function calling and structured output. The Chat Completions requests used reasoning effort none and selected Standard processing. The runner reserved each outbound request before sending it and enforced a 16,000-byte request cap, 700 output tokens per request and zero SDK retries. The conservative estimate was under $0.03 for ten requests.
+
+[GPT-6 Luna capability and pricing](https://developers.openai.com/api/docs/models/gpt-6-luna) · [Chat Completions service tier](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
+
+**Live outcome and persisted evidence**
+
+OpenAI returned HTTP 200 for all ten requests. Both incident requests returned HTTP 502 with model_call_limit after the model spent its last allowed turn requesting another tool. Neither returned a final structured diagnosis. PostgreSQL stored the two failed incident records and their full model and tool traces. The runner compared the retrieved records to direct PostgreSQL queries and verified zero action events.
+
+| Scenario | OpenAI requests | Input tokens | Output tokens | Estimated cost | Model latency | Result |
+|---|---:|---:|---:|---:|---:|---|
+| straightforward | 5 | 5868 | 149 | $0.00066130 | 6735 ms | model_call_limit |
+| multi_source | 5 | 5974 | 153 | $0.00067390 | 5343 ms | model_call_limit |
+
+Combined totals were 10 requests, 11842 input tokens and 302 output tokens. Estimated cost was $0.00133520 at uncached Standard rates.
+
+Incident `76ffd568-9787-4dd3-b612-6e3059cdb6d4` (straightforward). After the two scope checks, the model independently chose get_failed_runs, get_dag_structure, get_task_logs, check_source_file, get_run_history. Tool latency totaled 2499 ms. The full persisted trace is included in PR04-live-diagnoses.json.
+
+Incident `b9a78d02-a77e-437d-bbc5-1c790f63d421` (multi_source). After the two scope checks, the model independently chose get_failed_runs, get_task_logs, get_dag_structure, check_source_file, get_run_history. Tool latency totaled 2595 ms. The full persisted trace is included in PR04-live-diagnoses.json.
+
+**Follow-up checks and remaining work**
+
+DAG graph results preserve all task dependencies within the authorized graph and remove references to tasks outside it. The selected task still controls which logs and recovery proposals can be requested. The new regression test verifies both boundaries.
+
+The root-cause taxonomy remains a list of valid categories. The model receives only evidence scoped to the selected incident, and the smoke runner checked that requests lacked case mappings and required-tool fields. A separate regression test verifies that a broad run listing only sends the selected run to the model.
+
+The agent now reserves the last model turn for the structured diagnosis. That request omits tools, and the agent refuses any unexpected tool call on that turn. The tests confirm that these limits are enforced. The live request allowance was exhausted before this change could be tested against OpenAI. A new request allowance is needed for another live run.
+
+**Follow-up command evidence**
+
+- At `2026-12-02T00:02:52.4074917-05:00`. Exit code `0`.
+
+```powershell
+docker compose -f compose.airflow.yml up -d --wait
+```
+
+```text
+ Container pipeline-rescue-airflow-metadata-1 Starting 
+ Container pipeline-rescue-airflow-metadata-1 Started 
+ Container pipeline-rescue-airflow-metadata-1 Waiting 
+ Container pipeline-rescue-airflow-metadata-1 Healthy 
+ Container pipeline-rescue-airflow-airflow-1 Starting 
+ Container pipeline-rescue-airflow-airflow-1 Started 
+ Container pipeline-rescue-airflow-metadata-1 Waiting 
+ Container pipeline-rescue-airflow-airflow-1 Waiting 
+ Container pipeline-rescue-airflow-metadata-1 Healthy 
+ Container pipeline-rescue-airflow-airflow-1 Healthy 
+```
+
+- At `2026-12-02T00:03:29.2047209-05:00`. Exit code `0`.
+
+```powershell
+docker compose up -d --wait db
+```
+
+```text
+time="2026-12-02T00:03:30-05:00" level=warning msg="Found orphan containers (pipeline-rescue-pr02-app-airflow-1, pipeline-rescue-pr02-app-metadata-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container pipeline-rescue-pr02-app-db-1 Starting 
+ Container pipeline-rescue-pr02-app-db-1 Started 
+ Container pipeline-rescue-pr02-app-db-1 Waiting 
+ Container pipeline-rescue-pr02-app-db-1 Healthy 
+```
+
+- At `2026-12-02T00:05:22.6305887-05:00`. Exit code `1`.
+
+```powershell
+python "$workspace/work/pr04-live-smoke.py"
+```
+
+```text
+straightforward: HTTP 502, 5 model steps, passed=False
+multi_source: HTTP 502, 5 model steps, passed=False
+The live smoke did not pass. The trace and outbound request count were retained.
+```
+
+- At `2026-12-02T00:08:05.7221479-05:00`. Exit code `0`.
+
+```powershell
+python "$workspace/work/pr04-live-summary.py"
+```
+
+```text
+straightforward: 5868 input, 149 output, estimated $0.00066130, 6735 ms model latency
+multi_source: 5974 input, 153 output, estimated $0.00067390, 5343 ms model latency
+Total: 10 requests, 11842 input, 302 output, estimated $0.00133520.
+```
+
+- At `2026-12-02T00:07:29.7800124-05:00`. Exit code `0`.
+
+```powershell
+python -m pytest -q tests/test_agent.py tests/test_incidents.py
+```
+
+```text
+..................                                                       [100%]
+18 passed in 26.15s
+```
+
+- At `2026-12-02T00:07:30.9056431-05:00`. Exit code `0`.
+
+```powershell
+python -m pytest -q tests/test_foundation.py tests/test_scenarios.py tests/test_adapters.py tests/test_mcp.py
+```
+
+```text
+.......................                                                  [100%]
+23 passed in 40.77s
+```
+
+- At `2026-12-02T00:08:13.7325615-05:00`. Exit code `0`.
+
+```powershell
+python -m pytest -q tests/test_airflow_live.py -m airflow_live
+```
+
+```text
+..                                                                       [100%]
+2 passed in 3.68s
+```
+
+- At `2026-12-02T00:09:47.2824106-05:00`. Exit code `0`.
+
+```powershell
+docker compose -f compose.airflow.yml stop
+```
+
+```text
+ Container pipeline-rescue-airflow-airflow-1 Stopping 
+ Container pipeline-rescue-airflow-airflow-1 Stopped 
+ Container pipeline-rescue-airflow-metadata-1 Stopping 
+ Container pipeline-rescue-airflow-metadata-1 Stopped 
+```
+
+- At `2026-12-02T00:09:50.0290956-05:00`. Exit code `0`.
+
+```powershell
+docker compose stop db
+```
+
+```text
+ Container pipeline-rescue-pr02-app-db-1 Stopping 
+ Container pipeline-rescue-pr02-app-db-1 Stopped 
+```
 
 ### PR05
 
