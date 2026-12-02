@@ -9,7 +9,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 | PR01 — App foundation | `feat/pr-foundation` | Done | Y | Seven container-backed tests passed. Docker startup, schema, and the HTTP health endpoint verified. |
 | PR02 — Airflow sandbox and 20 scenarios | `feat/pr-airflow-scenarios` | Done | Y | Captured all 20 live Airflow cases and verified replay, role isolation, and PR01 regressions. |
 | PR03 — Adapters and MCP tools | `feat/pr-mcp-tools` | Done | Y | Six tools verified over stdio against all 20 cases. Earlier regression tests passed. |
-| PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Blocked | N | Both live attempts reached their request caps before diagnosis. Final-turn fix passed deterministic tests. |
+| PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Done | Y | Both live OpenAI cases, stored traces, and regression suites verified. |
 | PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Not started | N | Pending preceding task / release authorization |
 | PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Not started | N | Pending preceding task / release authorization |
 | PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Not started | N | Pending preceding task / release authorization |
@@ -2807,6 +2807,184 @@ docker compose stop db
  Container pipeline-rescue-pr02-app-db-1 Stopping 
  Container pipeline-rescue-pr02-app-db-1 Stopped 
 ```
+
+#### Verification of the reserved final turn on 2026-12-02
+
+The owner renewed the allowance for two cases, with at most five requests per case and ten total. The tested branch commit was `a0cad383294b032784b1b3e790b0d12d6e7851be`. The earlier smoke retained its own trace and request journal.
+
+Both live cases and all test suites passed. PR04 is Verified Y and ready for owner review.
+
+The local .env was ignored and untracked. Its key was passed privately to the SDK. The runner recorded each outbound request and made no automatic retries. It enforced a 16,000-byte request limit, 700 output tokens and Standard service tier. The ten-request estimate was under $0.03 of the approved $0.10.
+
+The selected model was gpt-6-luna. Published Standard prices on 2026-12-02 were $0.10 per million input tokens, $0.01 for cached input, $0.125 for cache writes, and $0.50 for output. Chat Completions function calling used reasoning effort none, and the final diagnosis used a structured response.
+
+[GPT-6 Luna capabilities and pricing](https://developers.openai.com/api/docs/models/gpt-6-luna)
+
+**Live traces**
+
+| Case | Result | Model | Requests | Input tokens | Output tokens | Estimated cost | Model latency |
+|---|---|---|---:|---:|---:|---:|---:|
+| straightforward | schema_drift | gpt-6-luna | 5 | 5829 | 305 | $0.00073540 | 7514 ms |
+| multi_source | late_file | gpt-6-luna | 5 | 5851 | 390 | $0.00078010 | 6000 ms |
+
+Combined provider usage was 11680 input and 695 output tokens across 10 requests. Estimated cost was $0.00151550 at uncached Standard rates.
+
+Incident `86035691-9702-4c3a-bdc4-27da4fc7e54d` (straightforward). Model-selected tools: get_task_logs, get_dag_structure, get_run_history, get_task_logs. Cited evidence: rescue_case_01:pr02_trial_b733f184e497:task_log, rescue_case_01:pr02_trial_b733f184e497:history. Tool latency totaled 1579 ms. PostgreSQL readback matched: True.
+
+Incident `e427efc7-1b4e-4de1-8a20-d1d7055e0af7` (multi_source). Model-selected tools: get_task_logs, get_dag_structure, get_run_history, check_source_file. Cited evidence: rescue_case_04:pr02_trial_2e135df7fa28:task_log, rescue_case_04:pr02_trial_2e135df7fa28:history, rescue_case_04:pr02_trial_2e135df7fa28:source. Tool latency totaled 359 ms. PostgreSQL readback matched: True.
+
+The runner compared each saved incident and ordered trace to direct PostgreSQL reads and checked that no recovery action events were recorded. It verified that the model selected the required diagnostic tools and cited their evidence after the scope checks.
+
+The existing regression tests cover authorized DAG dependencies and incident isolation. The taxonomy is a list of allowed causes. The model received scoped observations without a scenario-to-answer mapping. A request hook checked for evaluation fields on each live request.
+
+This smoke covers two scenarios. The full twenty-case evaluation remains part of PR06. Full persisted incident and step records for this smoke are in PR04-live-final-turn.json.
+
+**Command evidence**
+
+- At `2026-12-02T00:12:27.1067401-05:00`. Exit code `0`.
+
+```powershell
+docker compose -f compose.airflow.yml up -d --wait
+```
+
+```text
+ Container pipeline-rescue-airflow-metadata-1 Starting 
+ Container pipeline-rescue-airflow-metadata-1 Started 
+ Container pipeline-rescue-airflow-metadata-1 Waiting 
+ Container pipeline-rescue-airflow-metadata-1 Healthy 
+ Container pipeline-rescue-airflow-airflow-1 Starting 
+ Container pipeline-rescue-airflow-airflow-1 Started 
+ Container pipeline-rescue-airflow-metadata-1 Waiting 
+ Container pipeline-rescue-airflow-airflow-1 Waiting 
+ Container pipeline-rescue-airflow-metadata-1 Healthy 
+ Container pipeline-rescue-airflow-airflow-1 Healthy 
+```
+
+- At `2026-12-02T00:13:10.2348707-05:00`. Exit code `0`.
+
+```powershell
+docker compose up -d --wait db
+```
+
+```text
+time="2026-12-02T00:13:10-05:00" level=warning msg="Found orphan containers (pipeline-rescue-pr02-app-airflow-1, pipeline-rescue-pr02-app-metadata-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container pipeline-rescue-pr02-app-db-1 Starting 
+ Container pipeline-rescue-pr02-app-db-1 Started 
+ Container pipeline-rescue-pr02-app-db-1 Waiting 
+ Container pipeline-rescue-pr02-app-db-1 Healthy 
+```
+
+- At `2026-12-02T00:13:14.7139181-05:00`. Exit code `0`.
+
+```powershell
+python "$workspace/work/pr04-live-smoke.py"
+```
+
+```text
+straightforward: HTTP 201, 5 model steps, passed=True
+multi_source: HTTP 201, 5 model steps, passed=True
+```
+
+- At `2026-12-02T00:13:16.5239795-05:00`. Exit code `0`.
+
+```powershell
+python -m pytest -q tests/test_agent.py tests/test_incidents.py
+```
+
+```text
+..................                                                       [100%]
+18 passed in 24.98s
+```
+
+- At `2026-12-02T00:13:44.0823516-05:00`. Exit code `0`.
+
+```powershell
+python -m pytest -q tests/test_foundation.py tests/test_scenarios.py tests/test_adapters.py tests/test_mcp.py
+```
+
+```text
+.......................                                                  [100%]
+23 passed in 43.55s
+```
+
+- At `2026-12-02T00:14:29.4219893-05:00`. Exit code `0`.
+
+```powershell
+python -m pytest -q tests/test_airflow_live.py -m airflow_live
+```
+
+```text
+..                                                                       [100%]
+2 passed in 5.82s
+```
+
+- At `2026-12-02T00:14:24.1745737-05:00`. Exit code `0`.
+
+```powershell
+python "$workspace/work/pr04-final-turn-summary.py"
+```
+
+```text
+straightforward: passed=True, cause=schema_drift, 5 requests, 5829 input, 305 output, estimated $0.00073540, 7514 ms model latency
+multi_source: passed=True, cause=late_file, 5 requests, 5851 input, 390 output, estimated $0.00078010, 6000 ms model latency
+Total: 10 requests, 11680 input, 695 output, estimated $0.00151550.
+```
+
+- At `2026-12-02T00:14:32.5137477-05:00`. Exit code `0`.
+
+```powershell
+@'
+from pathlib import Path
+from dotenv import dotenv_values
+
+secret = (dotenv_values(".env", interpolate=False).get("OPENAI_API_KEY") or "").strip()
+assert secret
+paths = [
+    Path("../PR04-live-final-turn.json"), Path("../PR04-live-diagnoses.json"),
+    Path("../PR04.patch"), Path("STATUS.md"),
+    Path("../../work/pr02-pr04-final-turn-live.log"),
+    Path("../../work/pr04-live-request-budget-final-turn.json"),
+]
+assert all(secret not in path.read_text(encoding="utf-8") for path in paths)
+print("The local API key was absent from the smoke evidence, request journal, diff and status.")
+'@ | python -
+```
+
+```text
+The local API key was absent from the smoke evidence, request journal, diff and status.
+```
+
+- At `2026-12-02T00:14:36.7333902-05:00`. Exit code `0`.
+
+```powershell
+docker compose -f compose.airflow.yml stop
+```
+
+```text
+ Container pipeline-rescue-airflow-airflow-1 Stopping 
+ Container pipeline-rescue-airflow-airflow-1 Stopped 
+ Container pipeline-rescue-airflow-metadata-1 Stopping 
+ Container pipeline-rescue-airflow-metadata-1 Stopped 
+```
+
+- At `2026-12-02T00:14:39.7547406-05:00`. Exit code `0`.
+
+```powershell
+docker compose stop db
+```
+
+```text
+ Container pipeline-rescue-pr02-app-db-1 Stopping 
+ Container pipeline-rescue-pr02-app-db-1 Stopped 
+```
+
+- At `2026-12-02T00:14:41.3974843-05:00`. Exit code `0`.
+
+```powershell
+docker ps --filter name=pipeline-rescue --format '{{.Names}} {{.Status}}'
+```
+
+No output.
 
 ### PR05
 
