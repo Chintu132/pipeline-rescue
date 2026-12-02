@@ -1,0 +1,176 @@
+{
+  "case_01": {
+    "root_cause": "schema_drift",
+    "excluded_phrases": [
+      "schema changed",
+      "schema mismatch",
+      "column layout changed"
+    ]
+  },
+  "case_02": {
+    "root_cause": "expired_credentials",
+    "excluded_phrases": [
+      "expired token",
+      "token expired",
+      "invalid credentials"
+    ]
+  },
+  "case_03": {
+    "root_cause": "missing_file",
+    "excluded_phrases": [
+      "file missing",
+      "file not found",
+      "no such file",
+      "absent file"
+    ]
+  },
+  "case_04": {
+    "root_cause": "late_file",
+    "excluded_phrases": [
+      "file late",
+      "delayed file",
+      "late arrival",
+      "arrived late"
+    ]
+  },
+  "case_05": {
+    "root_cause": "hung_task",
+    "excluded_phrases": [
+      "task hung",
+      "stalled task",
+      "stuck task",
+      "unresponsive task"
+    ]
+  },
+  "case_06": {
+    "root_cause": "duplicate_load",
+    "excluded_phrases": [
+      "duplicate key",
+      "duplicate row",
+      "duplicate record",
+      "duplicate load"
+    ]
+  },
+  "case_07": {
+    "root_cause": "bad_data_type",
+    "excluded_phrases": [
+      "bad type",
+      "invalid type",
+      "type mismatch",
+      "incorrect data type"
+    ]
+  },
+  "case_08": {
+    "root_cause": "oom",
+    "excluded_phrases": [
+      "out of memory",
+      "oomkilled",
+      "memory exhausted",
+      "memory limit exceeded"
+    ]
+  },
+  "case_09": {
+    "root_cause": "dependency_failure",
+    "excluded_phrases": [
+      "upstream failed",
+      "failed dependency",
+      "upstream failure"
+    ]
+  },
+  "case_10": {
+    "root_cause": "api_throttling",
+    "excluded_phrases": [
+      "too many requests",
+      "rate limit",
+      "rate-limited",
+      "throttled"
+    ]
+  },
+  "case_11": {
+    "root_cause": "dns_failure",
+    "excluded_phrases": [
+      "dns failed",
+      "dns failure",
+      "name resolution",
+      "could not resolve host"
+    ]
+  },
+  "case_12": {
+    "root_cause": "permission_denied",
+    "excluded_phrases": [
+      "access denied",
+      "permission error",
+      "insufficient permissions",
+      "forbidden"
+    ]
+  },
+  "case_13": {
+    "root_cause": "empty_extract",
+    "excluded_phrases": [
+      "empty file",
+      "empty dataset",
+      "zero rows",
+      "no rows"
+    ]
+  },
+  "case_14": {
+    "root_cause": "corrupt_file",
+    "excluded_phrases": [
+      "corrupted archive",
+      "file is corrupt",
+      "damaged archive",
+      "corrupt file"
+    ]
+  },
+  "case_15": {
+    "root_cause": "disk_full",
+    "excluded_phrases": [
+      "no space left on device",
+      "out of disk space",
+      "storage exhausted"
+    ]
+  },
+  "case_16": {
+    "root_cause": "db_deadlock",
+    "excluded_phrases": [
+      "deadlock detected",
+      "deadlocked",
+      "database deadlock"
+    ]
+  },
+  "case_17": {
+    "root_cause": "api_timeout",
+    "excluded_phrases": [
+      "request timed out",
+      "read timeout",
+      "connection timeout",
+      "gateway timeout"
+    ]
+  },
+  "case_18": {
+    "root_cause": "invalid_partition",
+    "excluded_phrases": [
+      "invalid partition",
+      "wrong partition",
+      "partition mismatch"
+    ]
+  },
+  "case_19": {
+    "root_cause": "checksum_mismatch",
+    "excluded_phrases": [
+      "hash mismatch",
+      "digest mismatch",
+      "checksum failed",
+      "checksum mismatch"
+    ]
+  },
+  "case_20": {
+    "root_cause": "upstream_partial_delivery",
+    "excluded_phrases": [
+      "incomplete delivery",
+      "partial batch",
+      "missing partitions",
+      "partial delivery"
+    ]
+  }
+}

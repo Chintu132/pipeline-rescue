@@ -1,0 +1,148 @@
+[
+  {
+    "case_id": "case_01",
+    "dag_id": "rescue_case_01",
+    "required_tools": [
+      "get_task_logs"
+    ]
+  },
+  {
+    "case_id": "case_02",
+    "dag_id": "rescue_case_02",
+    "required_tools": [
+      "get_task_logs"
+    ]
+  },
+  {
+    "case_id": "case_03",
+    "dag_id": "rescue_case_03",
+    "required_tools": [
+      "check_source_file",
+      "get_run_history"
+    ]
+  },
+  {
+    "case_id": "case_04",
+    "dag_id": "rescue_case_04",
+    "required_tools": [
+      "check_source_file",
+      "get_run_history"
+    ]
+  },
+  {
+    "case_id": "case_05",
+    "dag_id": "rescue_case_05",
+    "required_tools": [
+      "get_task_logs"
+    ]
+  },
+  {
+    "case_id": "case_06",
+    "dag_id": "rescue_case_06",
+    "required_tools": [
+      "get_task_logs"
+    ]
+  },
+  {
+    "case_id": "case_07",
+    "dag_id": "rescue_case_07",
+    "required_tools": [
+      "get_task_logs"
+    ]
+  },
+  {
+    "case_id": "case_08",
+    "dag_id": "rescue_case_08",
+    "required_tools": [
+      "get_task_logs"
+    ]
+  },
+  {
+    "case_id": "case_09",
+    "dag_id": "rescue_case_09",
+    "required_tools": [
+      "get_task_logs"
+    ]
+  },
+  {
+    "case_id": "case_10",
+    "dag_id": "rescue_case_10",
+    "required_tools": [
+      "get_task_logs"
+    ]
+  },
+  {
+    "case_id": "case_11",
+    "dag_id": "rescue_case_11",
+    "required_tools": [
+      "get_task_logs"
+    ]
+  },
+  {
+    "case_id": "case_12",
+    "dag_id": "rescue_case_12",
+    "required_tools": [
+      "get_task_logs"
+    ]
+  },
+  {
+    "case_id": "case_13",
+    "dag_id": "rescue_case_13",
+    "required_tools": [
+      "check_source_file",
+      "get_run_history"
+    ]
+  },
+  {
+    "case_id": "case_14",
+    "dag_id": "rescue_case_14",
+    "required_tools": [
+      "check_source_file",
+      "get_run_history"
+    ]
+  },
+  {
+    "case_id": "case_15",
+    "dag_id": "rescue_case_15",
+    "required_tools": [
+      "get_task_logs"
+    ]
+  },
+  {
+    "case_id": "case_16",
+    "dag_id": "rescue_case_16",
+    "required_tools": [
+      "get_task_logs"
+    ]
+  },
+  {
+    "case_id": "case_17",
+    "dag_id": "rescue_case_17",
+    "required_tools": [
+      "get_task_logs"
+    ]
+  },
+  {
+    "case_id": "case_18",
+    "dag_id": "rescue_case_18",
+    "required_tools": [
+      "get_task_logs"
+    ]
+  },
+  {
+    "case_id": "case_19",
+    "dag_id": "rescue_case_19",
+    "required_tools": [
+      "check_source_file",
+      "get_run_history"
+    ]
+  },
+  {
+    "case_id": "case_20",
+    "dag_id": "rescue_case_20",
+    "required_tools": [
+      "check_source_file",
+      "get_run_history"
+    ]
+  }
+]
