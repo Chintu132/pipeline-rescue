@@ -62,7 +62,7 @@ async def configured_model():
         raise HTTPException(503, {"code": exc.code}) from None
 
 
-def persist_incident(session_id, selection, trace, diagnosis, proposal=None, failure=None):
+def persist_incident(session_id, selection, trace, diagnosis, proposal=None, failure=None, *, mode=None):
     if proposal is not None:
         proposal = validate_proposal(proposal, selection)
         if diagnosis is None or diagnosis.root_cause is None or failure:
@@ -70,7 +70,10 @@ def persist_incident(session_id, selection, trace, diagnosis, proposal=None, fai
     incident_id = uuid4()
     proposal_id = None
     scope = (session_id, incident_id, selection.dag_id, selection.run_id)
-    payload = {"result": diagnosis.model_dump(mode="json") if diagnosis else None, "error": failure}
+    payload = {
+        "result": diagnosis.model_dump(mode="json") if diagnosis else None, "error": failure,
+        "adapter_mode": mode, "selected_task_id": selection.task_id,
+    }
     with connect() as connection:
         connection.execute(
             "INSERT INTO incidents (session_id, id, dag_id, run_id, diagnosis) VALUES (%s, %s, %s, %s, %s)",
@@ -153,7 +156,7 @@ async def diagnose(
     if failure:
         diagnosis = proposal = None
     incident = await asyncio.to_thread(
-        persist_incident, session_id, selection, agent.trace, diagnosis, proposal, failure,
+        persist_incident, session_id, selection, agent.trace, diagnosis, proposal, failure, mode=mode,
     )
     if failure:
         raise HTTPException(status, {"code": failure, "incident_id": str(incident.incident_id)})

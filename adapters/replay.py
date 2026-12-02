@@ -21,6 +21,18 @@ class AdapterError(Exception):
     """A fixed message that is safe to return to a tool caller."""
 
 
+class StaleRecovery(AdapterError):
+    pass
+
+
+class UnknownRecovery(AdapterError):
+    pass
+
+
+class RejectedRecovery(AdapterError):
+    pass
+
+
 class RecordedCase(Contract):
     case_id: str
     synthetic_emulation: Literal[True]
@@ -106,3 +118,11 @@ class ReplayAdapter:
     @staticmethod
     def proposal(request: ProposalRequest, attempt: int) -> ActionProposal:
         return ActionProposal(**request.model_dump(), expected_state=ExpectedState(state="failed", try_number=attempt))
+
+
+class ReplayRecovery(ReplayAdapter):
+    async def submit(self, proposal: ActionProposal) -> bool:
+        case = self.case_for(proposal)
+        if proposal.expected_state.try_number != case.task_log.try_number:
+            raise StaleRecovery("The recorded attempt differs from the proposed attempt.")
+        return True

@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import Field, StringConstraints, model_validator
 
-from app.tool_contracts import Contract, DagId, TaskId, TrialId
+from app.tool_contracts import ActionProposal, Contract, DagId, TaskId, TrialId
 
 RootCause = Literal[
     "api_throttling", "api_timeout", "bad_data_type", "checksum_mismatch", "corrupt_file",
@@ -74,3 +74,26 @@ class Step(Contract):
     output_tokens: int | None
     estimated_cost_usd: Decimal | None
     created_at: datetime
+
+
+class Proposal(Contract):
+    proposal_id: UUID
+    incident_id: UUID
+    payload: ActionProposal
+    status: Literal["pending", "approved", "rejected", "stale"]
+
+
+class RecoveryDecision(Contract):
+    """The proposal ID in the URL binds the decision."""
+
+
+class ActionEvent(Contract):
+    event_type: Literal["approved", "rejected", "claimed", "submitted", "succeeded", "failed", "unknown"]
+    details: dict
+    created_at: datetime
+
+
+class RecoveryRecord(Contract):
+    proposal: Proposal
+    outcome: Literal["pending", "rejected", "claimed", "submitted", "succeeded", "failed", "unknown", "simulated"]
+    audit: list[ActionEvent]

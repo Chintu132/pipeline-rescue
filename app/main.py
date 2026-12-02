@@ -4,11 +4,13 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.config import DatabaseConfigError
+from app.actions import router as recovery_router
 from app.db import schema_is_ready
 from app.incidents import router
 
 app = FastAPI(title="Pipeline Rescue")
 app.include_router(router)
+app.include_router(recovery_router)
 
 
 @app.exception_handler(RequestValidationError)
