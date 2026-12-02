@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest==8.4.2"]
+dev = ["httpx2==2.17.0", "pytest==8.4.2"]
 
 [tool.setuptools]
 packages = ["app", "adapters", "scenarios", "sql"]

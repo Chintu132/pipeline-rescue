@@ -1,12 +1,22 @@
 name: Pipeline Rescue tests
 
-on: pull_request
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('Live eval {0}', inputs.revision) || 'Pipeline Rescue PR checks' }}
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Full SHA of the code reviewed for this paid evaluation
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 jobs:
   deterministic-tests:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     services:
       db:
@@ -30,6 +40,8 @@ jobs:
       POSTGRES_DB: pipeline_rescue
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -37,3 +49,84 @@ jobs:
       - run: python -m pytest -q
         env:
           POSTGRES_PORT: ${{ job.services.db.ports['5432'] }}
+
+  protected-live-evaluation:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref_name == github.event.repository.default_branch &&
+      github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    environment: openai-live-evaluation
+    concurrency:
+      group: protected-live-evaluation
+      cancel-in-progress: false
+    timeout-minutes: 30
+    env:
+      REVIEWED_SHA: ${{ inputs.revision }}
+    steps:
+      - name: Validate reviewed SHA
+        run: '[[ "$REVIEWED_SHA" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.revision }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify checkout and install dependencies
+        run: |
+          test "$(git rev-parse HEAD)" = "$REVIEWED_SHA"
+          python -m pip install -e ".[dev]"
+      - name: Run the paid evaluation with the environment secret
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_EVALUATION_KEY }}
+          OPENAI_MODEL: gpt-6-luna
+          EVAL_OUTPUT: ${{ runner.temp }}/pipeline-rescue-live/local.json
+        run: |
+          test -n "$OPENAI_API_KEY"
+          python -m eval.run --all --mode live-model --output "$EVAL_OUTPUT" \
+            --budget-ledger "$(dirname "$EVAL_OUTPUT")/request-ledger.jsonl" --budget 0.384
+      - name: Verify the artifact against the reviewed SHA
+        run: python -m eval.gate --report "$RUNNER_TEMP/pipeline-rescue-live/local.json" --revision "$REVIEWED_SHA"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-eval-${{ inputs.revision }}
+          path: ${{ runner.temp }}/pipeline-rescue-live/
+          if-no-files-found: warn
+
+  evaluation-gate:
+    if: always() && github.event_name == 'pull_request'
+    needs: deterministic-tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    env:
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      REVIEWED_SHA: ${{ github.event.pull_request.head.sha }}
+      TEST_RESULT: ${{ needs.deterministic-tests.result }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fetch the PR revision as data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            -c core.hooksPath=/dev/null fetch origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$REVIEWED_SHA"
+      - name: Enforce the trusted gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$TEST_RESULT" = success
+          python -m eval.gate --github-pr "$PR_NUMBER" --revision "$REVIEWED_SHA"
