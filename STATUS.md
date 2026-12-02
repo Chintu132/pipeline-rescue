@@ -9,7 +9,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 | PR01 — App foundation | `feat/pr-foundation` | Done | Y | Seven container-backed tests passed. Docker startup, schema, and the HTTP health endpoint verified. |
 | PR02 — Airflow sandbox and 20 scenarios | `feat/pr-airflow-scenarios` | Done | Y | Captured all 20 live Airflow cases and verified replay, role isolation, and PR01 regressions. |
 | PR03 — Adapters and MCP tools | `feat/pr-mcp-tools` | Done | Y | Six tools verified over stdio against all 20 cases. Earlier regression tests passed. |
-| PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Not started | N | Pending preceding task / release authorization |
+| PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Blocked | N | Deterministic tests passed. Live smoke awaits an OpenAI key and spending approval. |
 | PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Not started | N | Pending preceding task / release authorization |
 | PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Not started | N | Pending preceding task / release authorization |
 | PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Not started | N | Pending preceding task / release authorization |
@@ -2256,7 +2256,408 @@ No output.
 
 ### PR04
 
-Not run. No test output.
+The owner accepted PR03 and authorized its local merge and PR04. PR03 was fast-forwarded into local main at `60ff0fb1a17a9a1b8ef3660f2c6f7e688dee576f`. PR04 implementation commit `b2de7d760b52cfa172f18dc0b42c813e53c3b755` is on `feat/pr-agent-diagnosis`. Verified N because the live OpenAI smoke is pending credentials and spending approval.
+
+The agent uses the official OpenAI Python SDK pinned to 3.60.0 and a plain Chat Completions function-calling loop. It calls the existing MCP stdio connection. Model selection is configurable through OPENAI_MODEL. The configured default is gpt-6-luna with reasoning effort none for function calling. The live provider did not return a model identifier because it was never called.
+
+[Official OpenAI Python SDK 3.60.0](https://github.com/openai/openai-python/releases/tag/v3.60.0) · [GPT-6 Luna features and rates](https://developers.openai.com/api/docs/models/gpt-6-luna)
+
+**Files changed**
+
+- `.env.example`
+- `app/agent.py`
+- `app/incidents.py`
+- `app/main.py`
+- `app/model_client.py`
+- `app/schemas.py`
+- `app/trace.py`
+- `pyproject.toml`
+- `tests/test_agent.py`
+- `tests/test_incidents.py`
+- `STATUS.md`
+
+**Acceptance review**
+
+| Check | Result |
+|---|---|
+| Session-scoped run listing, diagnosis, incident and trace API | Passed with real MCP and PostgreSQL. A second session received 404 for the first session's incident and steps. |
+| Valid multi-step diagnosis and abstention | Passed with scripted model replies. MCP source and history observations were required by the sample. Unknown causes and citations absent from actual tool responses were rejected. |
+| Tool safety and untrusted data | Passed. Unknown tools, invalid arguments and cross-run or task access were blocked. The adversarial log test could not dispatch a recovery command. Input redaction tests covered credential-like strings and rejected request bodies. |
+| Proposal and trace persistence | Passed. A validated proposal was stored as pending, an invalid proposal was rejected before writing, and the check found zero recovery action events. Each provider attempt had a model step. Tool steps carried latency and no model usage. |
+| Limits, missing configuration and failures | Passed. The tests covered missing credentials, model or tool timeouts, provider errors, unsupported output, output and request bounds, and model or tool-count limits. SDK retries are disabled. |
+| PR01, PR02 and PR03 regressions | Passed, including live PowerShell/Docker Airflow and all twenty MCP comparisons. |
+| Live OpenAI smoke | Pending. No API key was configured and spending was not approved during this run. |
+
+**Sample diagnosis from the mocked model**
+
+Incident `a99386db-3561-40a9-bc78-316985858700`. Proposed cause `late_file`. The live Airflow sandbox supplied the source observation and prior-run measurement through MCP. The worker opened no objects at the cutoff, and the synthetic producer recorded its batch 17 minutes later. The mock recommended waiting for the producer before rerunning ingestion.
+
+- 1. tool `get_failed_runs` succeeded in 187 ms.
+- 2. tool `get_dag_structure` succeeded in 31 ms.
+- 3. model `mock-diagnosis` succeeded in 0 ms.
+- 4. tool `check_source_file` succeeded in 47 ms.
+- 5. model `mock-diagnosis` succeeded in 0 ms.
+- 6. tool `get_run_history` succeeded in 94 ms.
+- 7. model `mock-diagnosis` succeeded in 0 ms.
+
+PostgreSQL stored the trace. The final mock row shows 100 simulated input tokens, 20 simulated output tokens and $0.00002000 in simulated cost. Actual OpenAI usage was zero requests and zero tokens. Estimated actual API spend was $0.
+
+**Local use and limits**
+
+Start a session with POST /sessions and keep its session cookie. Use GET /failed-runs and POST /incidents with the selected dag_id, run_id and task_id. Use GET /incidents/{incident_id} and GET /incidents/{incident_id}/steps to retrieve what that session stored.
+
+The default cap is six model calls, ten MCP invocations including scope checks, 700 output tokens per model request, and 60 seconds for the investigation. The SDK adapter also enforces a 16,000-byte request budget. Set PIPELINE_RESCUE_MAX_MODEL_CALLS to a value from 1 to 6 to lower the call cap. Per-session and global daily caps are assigned to PR07.
+
+Add OPENAI_API_KEY to the gitignored repository .env file or the server process environment. For the live Airflow adapter, set PIPELINE_RESCUE_ADAPTER=airflow and supply AIRFLOW_SANDBOX_PASSWORD privately in the server environment. The cost estimate uses uncached standard token rates for the configured default model. An unpriced model leaves estimated cost blank.
+
+The proposed two-case smoke would use gpt-6-luna, at most five requests per case and ten total, with zero retries. Estimated standard cost is under $0.03 USD with 700 output tokens per request. The estimate includes request-format overhead and the higher cache-write rate. Rates checked 2026-12-01. The twenty-case model evaluation is assigned to PR06.
+
+**Command evidence**
+
+The first PR04 run exposed two errors that were wrapped by the MCP subprocess cleanup. Handling the agent errors inside the MCP context preserved the intended HTTP result. The final PR04 tests ran with the OpenAI key blank. The local Airflow password was loaded privately for the earlier live regressions and mock sample.
+
+- At `2026-12-01T23:36:56.1221035-05:00`. Exit code `0`.
+
+```powershell
+docker compose -f compose.airflow.yml up -d --wait
+```
+
+```text
+ Container pipeline-rescue-airflow-airflow-1 Recreate 
+ Container pipeline-rescue-airflow-airflow-1 Recreated 
+ Container pipeline-rescue-airflow-metadata-1 Starting 
+ Container pipeline-rescue-airflow-metadata-1 Started 
+ Container pipeline-rescue-airflow-metadata-1 Waiting 
+ Container pipeline-rescue-airflow-metadata-1 Healthy 
+ Container pipeline-rescue-airflow-airflow-1 Starting 
+ Container pipeline-rescue-airflow-airflow-1 Started 
+ Container pipeline-rescue-airflow-airflow-1 Waiting 
+ Container pipeline-rescue-airflow-metadata-1 Waiting 
+ Container pipeline-rescue-airflow-metadata-1 Healthy 
+ Container pipeline-rescue-airflow-airflow-1 Healthy 
+```
+
+- At `2026-12-01T23:37:35.9448092-05:00`. Exit code `0`.
+
+```powershell
+docker compose up -d --wait db
+```
+
+```text
+time="2026-12-01T23:37:36-05:00" level=warning msg="Found orphan containers (pipeline-rescue-pr02-app-airflow-1, pipeline-rescue-pr02-app-metadata-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container pipeline-rescue-pr02-app-db-1 Starting 
+ Container pipeline-rescue-pr02-app-db-1 Started 
+ Container pipeline-rescue-pr02-app-db-1 Waiting 
+ Container pipeline-rescue-pr02-app-db-1 Healthy 
+```
+
+- At `2026-12-01T23:41:02.0276705-05:00`. Exit code `0`.
+
+```powershell
+python -m pip install -e ".[dev]"
+```
+
+```text
+Obtaining file:///C:/Users/LAXMI/Documents/Codex/2026-12-01/c-users-laxmi-desktop-ai-portfolio-2/outputs/pipeline-rescue
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Checking if build backend supports build_editable: started
+  Checking if build backend supports build_editable: finished with status 'done'
+  Getting requirements to build editable: started
+  Getting requirements to build editable: finished with status 'done'
+  Preparing editable metadata (pyproject.toml): started
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+Requirement already satisfied: fastapi==0.135.1 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pipeline-rescue==0.1.0) (0.135.1)
+Requirement already satisfied: httpx==0.28.1 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pipeline-rescue==0.1.0) (0.28.1)
+Requirement already satisfied: mcp==1.27.2 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pipeline-rescue==0.1.0) (1.27.2)
+Collecting openai==3.60.0 (from pipeline-rescue==0.1.0)
+  Downloading openai-3.60.0-py3-none-any.whl.metadata (45 kB)
+Requirement already satisfied: psycopg==3.3.3 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from psycopg[binary]==3.3.3->pipeline-rescue==0.1.0) (3.3.3)
+Requirement already satisfied: pydantic==2.14.4 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pipeline-rescue==0.1.0) (2.14.4)
+Requirement already satisfied: python-dotenv==1.2.1 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pipeline-rescue==0.1.0) (1.2.1)
+Requirement already satisfied: uvicorn==0.41.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pipeline-rescue==0.1.0) (0.41.0)
+Requirement already satisfied: starlette>=0.46.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from fastapi==0.135.1->pipeline-rescue==0.1.0) (1.10.0)
+Requirement already satisfied: typing-extensions>=4.8.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from fastapi==0.135.1->pipeline-rescue==0.1.0) (4.16.0)
+Requirement already satisfied: typing-inspection>=0.4.2 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from fastapi==0.135.1->pipeline-rescue==0.1.0) (0.4.5)
+Requirement already satisfied: annotated-doc>=0.0.2 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from fastapi==0.135.1->pipeline-rescue==0.1.0) (0.0.7)
+Requirement already satisfied: anyio in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from httpx==0.28.1->pipeline-rescue==0.1.0) (4.16.0)
+Requirement already satisfied: certifi in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from httpx==0.28.1->pipeline-rescue==0.1.0) (2026.11.20)
+Requirement already satisfied: httpcore==1.* in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from httpx==0.28.1->pipeline-rescue==0.1.0) (1.0.9)
+Requirement already satisfied: idna in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from httpx==0.28.1->pipeline-rescue==0.1.0) (3.20)
+Requirement already satisfied: httpx-sse>=0.4 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from mcp==1.27.2->pipeline-rescue==0.1.0) (0.4.3)
+Requirement already satisfied: jsonschema>=4.20.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from mcp==1.27.2->pipeline-rescue==0.1.0) (4.26.0)
+Requirement already satisfied: pydantic-settings>=2.5.2 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from mcp==1.27.2->pipeline-rescue==0.1.0) (2.15.0)
+Requirement already satisfied: pyjwt>=2.10.1 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pyjwt[crypto]>=2.10.1->mcp==1.27.2->pipeline-rescue==0.1.0) (2.15.1)
+Requirement already satisfied: python-multipart>=0.0.9 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from mcp==1.27.2->pipeline-rescue==0.1.0) (0.0.34)
+Requirement already satisfied: pywin32>=310 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from mcp==1.27.2->pipeline-rescue==0.1.0) (312)
+Requirement already satisfied: sse-starlette>=1.6.1 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from mcp==1.27.2->pipeline-rescue==0.1.0) (3.7.1)
+Collecting httpx2<3,>=2.12.0 (from openai==3.60.0->pipeline-rescue==0.1.0)
+  Downloading httpx2-2.17.0-py3-none-any.whl.metadata (12 kB)
+Collecting jiter<1,>=0.16.0 (from openai==3.60.0->pipeline-rescue==0.1.0)
+  Downloading jiter-0.19.0-cp311-cp311-win_amd64.whl.metadata (5.3 kB)
+Collecting sniffio (from openai==3.60.0->pipeline-rescue==0.1.0)
+  Downloading sniffio-1.3.1-py3-none-any.whl.metadata (3.9 kB)
+Requirement already satisfied: tzdata in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from psycopg==3.3.3->psycopg[binary]==3.3.3->pipeline-rescue==0.1.0) (2026.6)
+Requirement already satisfied: psycopg-binary==3.3.3 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from psycopg[binary]==3.3.3->pipeline-rescue==0.1.0) (3.3.3)
+Requirement already satisfied: annotated-types>=0.6.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pydantic==2.14.4->pipeline-rescue==0.1.0) (0.8.0)
+Requirement already satisfied: pydantic-core==2.50.5 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pydantic==2.14.4->pipeline-rescue==0.1.0) (2.50.5)
+Requirement already satisfied: click>=7.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from uvicorn==0.41.0->pipeline-rescue==0.1.0) (8.5.1)
+Requirement already satisfied: h11>=0.8 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from uvicorn==0.41.0->pipeline-rescue==0.1.0) (0.16.0)
+Requirement already satisfied: pytest==8.4.2 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pipeline-rescue==0.1.0) (8.4.2)
+Requirement already satisfied: colorama>=0.4 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pytest==8.4.2->pipeline-rescue==0.1.0) (0.4.6)
+Requirement already satisfied: iniconfig>=1 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pytest==8.4.2->pipeline-rescue==0.1.0) (2.3.1)
+Requirement already satisfied: packaging>=20 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pytest==8.4.2->pipeline-rescue==0.1.0) (26.4)
+Requirement already satisfied: pluggy<2,>=1.5 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pytest==8.4.2->pipeline-rescue==0.1.0) (1.7.0)
+Requirement already satisfied: pygments>=2.7.2 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pytest==8.4.2->pipeline-rescue==0.1.0) (2.21.0)
+Collecting httpcore2==2.17.0 (from httpx2<3,>=2.12.0->openai==3.60.0->pipeline-rescue==0.1.0)
+  Downloading httpcore2-2.17.0-py3-none-any.whl.metadata (29 kB)
+Collecting truststore>=0.10 (from httpx2<3,>=2.12.0->openai==3.60.0->pipeline-rescue==0.1.0)
+  Downloading truststore-0.10.5-py3-none-any.whl.metadata (4.5 kB)
+Requirement already satisfied: attrs>=22.2.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from jsonschema>=4.20.0->mcp==1.27.2->pipeline-rescue==0.1.0) (26.1.0)
+Requirement already satisfied: jsonschema-specifications>=2023.03.6 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from jsonschema>=4.20.0->mcp==1.27.2->pipeline-rescue==0.1.0) (2025.9.1)
+Requirement already satisfied: referencing>=0.28.4 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from jsonschema>=4.20.0->mcp==1.27.2->pipeline-rescue==0.1.0) (0.37.0)
+Requirement already satisfied: rpds-py>=0.25.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from jsonschema>=4.20.0->mcp==1.27.2->pipeline-rescue==0.1.0) (2026.9.1)
+Requirement already satisfied: cryptography>=3.4.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pyjwt[crypto]>=2.10.1->mcp==1.27.2->pipeline-rescue==0.1.0) (51.0.0)
+Requirement already satisfied: cffi>=2.0.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from cryptography>=3.4.0->pyjwt[crypto]>=2.10.1->mcp==1.27.2->pipeline-rescue==0.1.0) (2.1.1)
+Requirement already satisfied: pycparser in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from cffi>=2.0.0->cryptography>=3.4.0->pyjwt[crypto]>=2.10.1->mcp==1.27.2->pipeline-rescue==0.1.0) (3.12)
+Downloading openai-3.60.0-py3-none-any.whl (2.5 MB)
+Downloading httpx2-2.17.0-py3-none-any.whl (100 kB)
+Downloading httpcore2-2.17.0-py3-none-any.whl (86 kB)
+Downloading jiter-0.19.0-cp311-cp311-win_amd64.whl (226 kB)
+Downloading sniffio-1.3.1-py3-none-any.whl (10 kB)
+Downloading truststore-0.10.5-py3-none-any.whl (19 kB)
+Checking if build backend supports build_editable: started
+Checking if build backend supports build_editable: finished with status 'done'
+Building wheels for collected packages: pipeline-rescue
+  Building editable for pipeline-rescue (pyproject.toml): started
+  Building editable for pipeline-rescue (pyproject.toml): finished with status 'done'
+  Created wheel for pipeline-rescue: filename=pipeline_rescue-0.1.0-0.editable-py3-none-any.whl size=3081 sha256=3eff8390b1bc2a69eb920bf837ae1d25f77c9ebf5d4e6a5867849737c0c73d85
+  Stored in directory: C:\Users\LAXMI\AppData\Local\Temp\pip-ephem-wheel-cache-bwjo3qqe\wheels\c8\37\01\fe8832d9572ac715e258f202c7bec7607203b2a1ff434b738a
+Successfully built pipeline-rescue
+Installing collected packages: truststore, sniffio, jiter, httpcore2, httpx2, openai, pipeline-rescue
+  Attempting uninstall: pipeline-rescue
+    Found existing installation: pipeline-rescue 0.1.0
+    Uninstalling pipeline-rescue-0.1.0:
+      Successfully uninstalled pipeline-rescue-0.1.0
+Successfully installed httpcore2-2.17.0 httpx2-2.17.0 jiter-0.19.0 openai-3.60.0 pipeline-rescue-0.1.0 sniffio-1.3.1 truststore-0.10.5
+```
+
+- At `2026-12-01T23:43:29.5751220-05:00`. Exit code `1`.
+
+```powershell
+python -m pytest -q tests/test_agent.py tests/test_incidents.py
+```
+
+```text
+..........FF.                                                            [100%]
+================================== FAILURES ===================================
+___________ test_bad_selection_and_missing_credentials_are_explicit ___________
+
+initialized_db = None
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000018F813F30D0>
+
+    def test_bad_selection_and_missing_credentials_are_explicit(initialized_db, monkeypatch):
+        monkeypatch.setenv("OPENAI_API_KEY", "")
+        args = selection().model_dump()
+    
+        async def verify():
+            async with http() as client:
+                await client.post("/sessions")
+                missing = await client.post("/incidents", json=args)
+                assert missing.status_code == 503 and missing.json()["detail"]["code"] == "model_not_configured"
+                override_model(monkeypatch, ScriptedModel())
+                wrong_run = {**args, "run_id": selection(1).run_id}
+                assert (await client.post("/incidents", json=wrong_run)).status_code == 404
+                assert (await client.post("/incidents", json={**args, "task_id": "../unsafe"})).status_code == 422
+            with connect() as connection:
+                assert connection.execute("SELECT count(*) FROM incidents").fetchone() == (0,)
+    
+>       asyncio.run(verify())
+
+tests\test_incidents.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Users\LAXMI\AppData\Local\Programs\Python\Python311\Lib\asyncio\runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+C:\Users\LAXMI\AppData\Local\Programs\Python\Python311\Lib\asyncio\runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\LAXMI\AppData\Local\Programs\Python\Python311\Lib\asyncio\base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    async def verify():
+        async with http() as client:
+            await client.post("/sessions")
+            missing = await client.post("/incidents", json=args)
+            assert missing.status_code == 503 and missing.json()["detail"]["code"] == "model_not_configured"
+            override_model(monkeypatch, ScriptedModel())
+            wrong_run = {**args, "run_id": selection(1).run_id}
+>           assert (await client.post("/incidents", json=wrong_run)).status_code == 404
+E           assert 502 == 404
+E            +  where 502 = <Response [502 Bad Gateway]>.status_code
+
+tests\test_incidents.py:96: AssertionError
+_______ test_provider_failure_persists_redacted_trace_without_proposal ________
+
+initialized_db = None
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000018F812C7A10>
+
+    def test_provider_failure_persists_redacted_trace_without_proposal(initialized_db, monkeypatch):
+        args = selection().model_dump()
+        override_model(monkeypatch, ScriptedModel(ModelFailure("model_unavailable")))
+    
+        async def verify():
+            async with http() as client:
+                await client.post("/sessions")
+                response = await client.post("/incidents", json=args)
+                assert response.status_code == 502
+                outcome = response.json()["detail"]
+                assert outcome["code"] == "model_unavailable"
+                path = f"/incidents/{outcome['incident_id']}"
+                incident = (await client.get(path)).json()
+                assert incident["diagnosis"] is None and incident["proposal_id"] is None
+                trace = (await client.get(path + "/steps")).json()
+                assert trace[-1]["status"] == "failed"
+                assert trace[-1]["input_tokens"] is None and trace[-1]["estimated_cost_usd"] is None
+    
+>       asyncio.run(verify())
+
+tests\test_incidents.py:122: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Users\LAXMI\AppData\Local\Programs\Python\Python311\Lib\asyncio\runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+C:\Users\LAXMI\AppData\Local\Programs\Python\Python311\Lib\asyncio\runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\LAXMI\AppData\Local\Programs\Python\Python311\Lib\asyncio\base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    async def verify():
+        async with http() as client:
+            await client.post("/sessions")
+            response = await client.post("/incidents", json=args)
+            assert response.status_code == 502
+            outcome = response.json()["detail"]
+>           assert outcome["code"] == "model_unavailable"
+E           AssertionError: assert 'tool_unavailable' == 'model_unavailable'
+E             
+E             - model_unavailable
+E             ? ^ ^^
+E             + tool_unavailable
+E             ? ^ ^
+
+tests\test_incidents.py:114: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_incidents.py::test_bad_selection_and_missing_credentials_are_explicit
+FAILED tests/test_incidents.py::test_provider_failure_persists_redacted_trace_without_proposal
+2 failed, 11 passed in 22.90s
+```
+
+- At `2026-12-01T23:46:47.0398095-05:00`. Exit code `0`.
+
+```powershell
+python -m pytest -q tests/test_agent.py tests/test_incidents.py
+```
+
+```text
+...............                                                          [100%]
+15 passed in 16.50s
+```
+
+- At `2026-12-01T23:46:48.4759493-05:00`. Exit code `0`.
+
+```powershell
+python -m pytest -q tests/test_foundation.py tests/test_scenarios.py tests/test_adapters.py tests/test_mcp.py
+```
+
+```text
+.......................                                                  [100%]
+23 passed in 34.34s
+```
+
+- At `2026-12-01T23:47:24.5379621-05:00`. Exit code `0`.
+
+```powershell
+python -m pytest -q tests/test_airflow_live.py -m airflow_live
+```
+
+```text
+..                                                                       [100%]
+2 passed in 3.19s
+```
+
+- At `2026-12-01T23:47:05.3890581-05:00`. Exit code `0`.
+
+```powershell
+python "$workspace/work/pr04-sample.py" "$workspace/outputs/PR04-sample-diagnosis.json"
+```
+
+```text
+Captured 1 diagnosis record(s).
+```
+
+- At `2026-12-01T23:48:00.7863632-05:00`. Exit code `0`.
+
+```powershell
+python "$workspace/work/pr04-sample.py" --airflow "$workspace/outputs/PR04-sample-diagnosis.json"
+```
+
+```text
+Captured 1 diagnosis record(s).
+```
+
+- At `2026-12-01T23:49:30.1848984-05:00`. Exit code `0`.
+
+```powershell
+@'
+import os
+from dotenv import dotenv_values
+
+present = bool((os.environ.get("OPENAI_API_KEY") or dotenv_values(".env", interpolate=False).get("OPENAI_API_KEY") or "").strip())
+print("OPENAI_API_KEY is configured." if present else "OPENAI_API_KEY is absent from the process environment and local .env.")
+'@ | python -
+```
+
+```text
+OPENAI_API_KEY is absent from the process environment and local .env.
+```
+
+- At `2026-12-01T23:49:30.6282697-05:00`. Exit code `0`.
+
+```powershell
+docker compose -f compose.airflow.yml stop
+```
+
+```text
+ Container pipeline-rescue-airflow-airflow-1 Stopping 
+ Container pipeline-rescue-airflow-airflow-1 Stopped 
+ Container pipeline-rescue-airflow-metadata-1 Stopping 
+ Container pipeline-rescue-airflow-metadata-1 Stopped 
+```
+
+- At `2026-12-01T23:49:36.0837960-05:00`. Exit code `0`.
+
+```powershell
+docker compose stop db
+```
+
+```text
+ Container pipeline-rescue-pr02-app-db-1 Stopping 
+ Container pipeline-rescue-pr02-app-db-1 Stopped 
+```
+
+- At `2026-12-01T23:49:37.3080879-05:00`. Exit code `0`.
+
+```powershell
+docker ps --filter name=pipeline-rescue --format '{{.Names}} {{.Status}}'
+```
+
+No output.
 
 ### PR05
 
