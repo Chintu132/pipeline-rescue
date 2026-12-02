@@ -30,9 +30,7 @@ For each command record timestamp, exact command, exit code and real stdout/stde
 ### PR01
 
 The PR01 implementation is committed as `3cafa666384241f915c6e6342dcaae7a58de3ac0` on `feat/pr-foundation`.
-The PostgreSQL tests and HTTP check passed. The required Docker startup is blocked because
-this laptop has no Docker CLI or running Docker engine. Keep Verified at N. The GitHub
-Actions workflow passed local lint. It has no GitHub-hosted run because this is a local repository.
+The initial PostgreSQL tests and HTTP check passed. Docker startup was blocked at that time. The later Docker verification passed and is recorded below. The GitHub Actions workflow passed local lint.
 
 The laptop has Git 2.54.0.windows.1 and Python 3.11.9. The Windows Store `python`
 alias was inaccessible, so the commands below used a workspace virtual environment made
@@ -338,13 +336,13 @@ content-type: application/json
 
 - `actionlint.exe .github/workflows/pipeline-rescue.yml` at `2026-12-01T21:27:46.6797987-05:00`. Exit code `0`. No output.
 
-PR02 remains pending until PR01 is reviewed and merged and the owner assigns PR02.
+The owner accepted PR01 container verification and authorized the local merge and PR02.
 
 #### Docker follow-up before installation on 2026-12-01
 
-Docker Desktop was absent in both documented install directories, in the uninstall registry, and in the process and service checks. The standalone Compose client loaded the configuration and could not connect to a local Docker engine. No engine pipe was listed. WSL is absent. Windows reports Virtual Machine Platform enabled, an active hypervisor, and 8 GiB installed RAM. The CPU supports Intel VT-x and EPT. The processor WMI flags returned false while Windows reported the active hypervisor. WSL 2 has yet to be started on this host.
+Docker Desktop was absent in both documented install directories, in the uninstall registry, and in the process and service checks. The standalone Compose client loaded the configuration and could not connect to a local Docker engine. No engine pipe was listed. WSL was absent at the time. Windows reported Virtual Machine Platform enabled, an active hypervisor, and 8 GiB installed RAM. The CPU supports Intel VT-x and EPT. The processor WMI flags returned false while Windows reported the active hypervisor. WSL 2 had yet to start on this host at that point.
 
-Approval is needed to run `wsl.exe --install --no-distribution` with Windows administrator consent and install Docker Desktop for the current Windows user with the WSL 2 backend. Setup may require a restart and first-run terms confirmation. No installation or system setting changes were made during these checks.
+At that point, approval was needed to run `wsl.exe --install --no-distribution` with Windows administrator consent and install Docker Desktop for the current Windows user with the WSL 2 backend. Setup may require a restart and first-run terms confirmation. No installation or system setting changes were made during these checks.
 
 [Microsoft WSL installation](https://learn.microsoft.com/en-us/windows/wsl/install) · [Docker Desktop installation](https://docs.docker.com/desktop/setup/install/windows-install/) · [Intel processor specifications](https://www.intel.com/content/www/us/en/products/sku/217185/intel-core-i51155g7-processor-8m-cache-up-to-4-50-ghz/specifications.html)
 
@@ -358,7 +356,7 @@ Approval is needed to run `wsl.exe --install --no-distribution` with Windows adm
 | Safe repeated initialization | The native test ran initialization twice after inserting data and verified the row remained. |
 | Credentials from environment and a clear failure when DB is missing | Configuration tests covered the environment, local `.env`, and `DATABASE_URL` precedence. Missing settings or an unreachable server returned HTTP 503. |
 | No committed secrets | The tracked `.env.example` leaves the password empty. Git ignores `.env`. The workflow password is a fixture for its disposable database. |
-| Required Compose startup and container acceptance | Blocked by the missing engine. The exact `docker version`, `docker info`, and `docker compose version` checks are pending startup. Container schema, connectivity, seven tests, and the HTTP health check remain unverified. |
+| Required Compose startup and container acceptance | The missing engine initially blocked the required Docker checks. The later installation and container acceptance section records the passing results. |
 
 **Windows host and engine checks**
 
