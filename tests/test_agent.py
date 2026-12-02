@@ -9,8 +9,8 @@ from openai import AsyncOpenAI
 import app.agent as agent_module
 from app.agent import Agent, AgentFailure, Limits
 from app.mcp_client import connect_tools
-from app.model_client import DEFAULT_MODEL, FunctionCall, ModelFailure, ModelTurn, OpenAIModel, usage_for
-from app.tool_contracts import TaskRequest
+from app.model_client import DEFAULT_MODEL, RESPONSE_FORMAT, FunctionCall, ModelFailure, ModelTurn, OpenAIModel, usage_for
+from app.tool_contracts import DagStructure, TaskRequest
 
 RECORDS = json.loads((Path(__file__).parents[1] / "scenarios/evidence.json").read_text())
 
@@ -82,6 +82,73 @@ def test_multistep_investigation_uses_real_mcp_and_validated_evidence():
         assert len(model.requests[0][1]) == 6
         assert model.requests[0][2] == 700
         assert not any(key in json.dumps(model.requests) for key in ("required_tools", "eval/labels", "case_01"))
+
+    asyncio.run(verify())
+
+
+def test_dag_graph_keeps_internal_dependencies_without_expanding_incident_scope(monkeypatch):
+    chosen = selection()
+    original = agent_module.call_tool
+    requested = []
+    expected_graph = [
+        {"task_id": "prepare", "downstream_task_ids": [chosen.task_id]},
+        {"task_id": chosen.task_id, "downstream_task_ids": ["publish"]},
+        {"task_id": "publish", "downstream_task_ids": []},
+    ]
+
+    async def with_dependencies(session, name, arguments):
+        requested.append((name, arguments))
+        response = await original(session, name, arguments)
+        if name != "get_dag_structure":
+            return response
+        graph = [
+            *expected_graph[:-1],
+            {"task_id": "publish", "downstream_task_ids": ["outside_dag"]},
+        ]
+        return DagStructure(dag_id=chosen.dag_id, evidence_id=response.evidence_id, tasks=graph)
+
+    def try_other_task(messages):
+        graph = json.loads(messages[-1]["content"])
+        assert graph["dag_id"] == chosen.dag_id
+        assert graph["tasks"] == expected_graph
+        return function("get_task_logs", {**chosen.model_dump(), "task_id": "publish"}, "call_2")
+
+    monkeypatch.setattr(agent_module, "call_tool", with_dependencies)
+
+    async def verify():
+        async with connect_tools() as session:
+            agent = Agent(chosen, session, ScriptedModel(
+                function("get_dag_structure", {"dag_id": chosen.dag_id}), try_other_task,
+            ), Limits())
+            with pytest.raises(AgentFailure, match="scope_violation"):
+                await agent.run()
+        assert [name for name, _ in requested] == ["get_failed_runs", "get_dag_structure", "get_dag_structure"]
+        assert next(iter(agent.evidence.values())).observation["tasks"] == expected_graph
+
+    asyncio.run(verify())
+
+
+def test_model_gets_a_taxonomy_and_only_the_selected_run():
+    chosen = selection(3)
+    root = Path(__file__).parents[1]
+    labels = json.loads((root / "eval/labels.json").read_text())
+    taxonomy = RESPONSE_FORMAT["json_schema"]["schema"]["properties"]["root_cause"]
+    assert set(taxonomy["anyOf"][0]["enum"]) == {item["root_cause"] for item in labels.values()}
+
+    def inspect(messages):
+        payload = json.loads(messages[-1]["content"])
+        assert [run["run_id"] for run in payload["runs"]] == [chosen.run_id]
+        wire = json.dumps(messages)
+        assert all(row["failed_run"]["run_id"] not in wire for row in RECORDS if row["failed_run"]["run_id"] != chosen.run_id)
+        assert "required_tools" not in wire and '"case_id"' not in wire
+        assert all(f'"{item["root_cause"]}"' not in wire for item in labels.values())
+        return finding([], root=None, uncertainty="Run metadata is not enough to determine a cause.")
+
+    async def verify():
+        async with connect_tools() as session:
+            agent = Agent(chosen, session, ScriptedModel(function("get_failed_runs", {}), inspect), Limits())
+            diagnosis, proposal = await agent.run()
+            assert diagnosis.root_cause is None and proposal is None
 
     asyncio.run(verify())
 
@@ -184,6 +251,26 @@ def test_abstention_model_failures_and_limits():
     asyncio.run(verify())
 
 
+def test_last_model_turn_is_reserved_for_the_diagnosis():
+    chosen = selection()
+    model = ScriptedModel(
+        function("get_task_logs", chosen.model_dump()),
+        lambda messages: finding(refs(messages)),
+    )
+
+    async def verify():
+        async with connect_tools() as session:
+            agent = Agent(chosen, session, model, Limits(model_calls=2))
+            result, proposal = await agent.run()
+        assert result.root_cause == "schema_drift" and proposal is None
+        assert len(model.requests) == 2 and model.requests[0][1] and model.requests[1][1] == []
+        assert [step.tool for step in agent.trace if step.kind == "tool"] == [
+            "get_failed_runs", "get_dag_structure", "get_task_logs",
+        ]
+
+    asyncio.run(verify())
+
+
 def test_tool_timeout_is_explicit_and_does_not_retry(monkeypatch):
     chosen = selection()
     original = agent_module.call_tool
@@ -218,6 +305,11 @@ def test_sdk_request_limits_usage_and_provider_failures(case):
         requests.append(payload)
         assert request.url.path == "/v1/chat/completions"
         assert payload["reasoning_effort"] == "none"
+        assert payload["service_tier"] == "default"
+        if case == "tool_calls":
+            assert len(payload["tools"]) == 6 and payload["parallel_tool_calls"] is False
+        else:
+            assert "tools" not in payload and "parallel_tool_calls" not in payload
         assert payload["max_completion_tokens"] == 700 and payload["store"] is False
         if case == "timeout":
             raise httpx2.ReadTimeout("private provider detail")
@@ -251,7 +343,8 @@ def test_sdk_request_limits_usage_and_provider_failures(case):
                         [{"role": "user", "content": "a" * 20_000 if case == "oversized_input" else "test"}], [], 700,
                     )
             else:
-                turn = await model.complete([], [], 700)
+                valid_tools = agent_module.FUNCTIONS if case == "tool_calls" else []
+                turn = await model.complete([], valid_tools, 700)
                 assert turn.model == "provider-returned-model"
                 assert turn.usage == usage_for(DEFAULT_MODEL, 100, 20)
                 assert turn.error == ("model_output_limit" if case == "length" else None)

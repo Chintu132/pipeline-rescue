@@ -14,7 +14,7 @@ from app.schemas import DiagnosisDraft
 
 DEFAULT_MODEL = "gpt-6-luna"
 MAX_REQUEST_BYTES = 16_000
-# Standard text rates per one million tokens, checked 2026-12-01.
+# Standard text rates per one million tokens, checked 2026-12-02.
 RATES = {DEFAULT_MODEL: (Decimal("0.10"), Decimal("0.50"))}
 
 
@@ -79,12 +79,13 @@ class OpenAIModel:
         request = {
             "model": self.model,
             "messages": messages,
-            "tools": tools,
             "response_format": RESPONSE_FORMAT,
             "max_completion_tokens": max_output_tokens,
-            "parallel_tool_calls": False,
+            "service_tier": "default",
             "store": False,
         }
+        if tools:
+            request.update(tools=tools, parallel_tool_calls=False)
         if self.model == DEFAULT_MODEL:
             request["reasoning_effort"] = "none"
         if len(json.dumps(request, ensure_ascii=False).encode()) > MAX_REQUEST_BYTES:
