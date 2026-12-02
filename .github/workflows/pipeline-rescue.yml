@@ -1,0 +1,39 @@
+name: Pipeline Rescue tests
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  deterministic-tests:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: pipeline_rescue
+          # This isolated CI database uses a disposable test password.
+          POSTGRES_PASSWORD: pipeline_rescue_ci_test
+          POSTGRES_DB: pipeline_rescue
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U pipeline_rescue -d pipeline_rescue"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_USER: pipeline_rescue
+      POSTGRES_PASSWORD: pipeline_rescue_ci_test
+      POSTGRES_DB: pipeline_rescue
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pytest -q
+        env:
+          POSTGRES_PORT: ${{ job.services.db.ports['5432'] }}
