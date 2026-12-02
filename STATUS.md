@@ -6,7 +6,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 
 | Task | Branch | Status | Verified Y/N | Notes |
 |---|---|---|---|---|
-| PR01 — App foundation | `feat/pr-foundation` | Blocked | N | Seven tests passed on native PostgreSQL. Docker Desktop and WSL are absent. Installation approval is pending. |
+| PR01 — App foundation | `feat/pr-foundation` | Done | Y | Seven container-backed tests passed. Docker startup, schema, and the HTTP health endpoint verified. |
 | PR02 — Airflow sandbox and 20 scenarios | `feat/pr-airflow-scenarios` | Not started | N | Pending preceding task / release authorization |
 | PR03 — Adapters and MCP tools | `feat/pr-mcp-tools` | Not started | N | Pending preceding task / release authorization |
 | PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Not started | N | Pending preceding task / release authorization |
@@ -21,7 +21,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 |---|---|---|---|
 | Pipeline Rescue | REVISE → amendments applied; owner authorized PR01 | Pending | Pending |
 
-The owner supplied the CP1 review from Claude on 2026-12-01. Claude reviewed the planning files before the Git repository existed, so CP1 has no reviewed commit SHA. The approved plan is now in the local repository on `main` at `51d431e595e3a4125c0e0f7cf6607bfe1655a60b`. The owner reported that the follow-up review accepted the PR01 native test evidence, database initialization, health endpoint, and workflow validation. Docker startup is still open.
+The owner supplied the CP1 review from Claude on 2026-12-01. Claude reviewed the planning files before the Git repository existed, so CP1 has no reviewed commit SHA. The approved plan is now in the local repository on `main` at `51d431e595e3a4125c0e0f7cf6607bfe1655a60b`. The owner reported that the follow-up review accepted the PR01 native test evidence, database initialization, health endpoint, and workflow validation. The later container verification passed.
 
 ## Test evidence (append to the matching task only)
 
@@ -338,9 +338,9 @@ content-type: application/json
 
 - `actionlint.exe .github/workflows/pipeline-rescue.yml` at `2026-12-01T21:27:46.6797987-05:00`. Exit code `0`. No output.
 
-PR02 remains pending until PR01 passes the Docker startup check, is reviewed and merged, and the owner assigns PR02.
+PR02 remains pending until PR01 is reviewed and merged and the owner assigns PR02.
 
-#### Docker follow-up on 2026-12-01
+#### Docker follow-up before installation on 2026-12-01
 
 Docker Desktop was absent in both documented install directories, in the uninstall registry, and in the process and service checks. The standalone Compose client loaded the configuration and could not connect to a local Docker engine. No engine pipe was listed. WSL is absent. Windows reports Virtual Machine Platform enabled, an active hypervisor, and 8 GiB installed RAM. The CPU supports Intel VT-x and EPT. The processor WMI flags returned false while Windows reported the active hypervisor. WSL 2 has yet to be started on this host.
 
@@ -495,6 +495,638 @@ Exit code: 0
 2026-12-01T21:40:05.7395231-05:00 | git diff --check main..HEAD -- . :!STATUS.md
 Exit code: 0
 ```
+
+<!-- pr01-docker-install-start -->
+
+#### WSL and Docker installation on 2026-12-01
+
+The owner approved installation for personal use. Microsoft WSL was installed with no extra Linux distribution. WSL reported version 3.0.5 and default mode 2. Windows did not report a pending restart. WinGet downloaded Docker Desktop 4.101.0 directly from Docker. The installer matched the SHA-256 published by Docker and had a valid Docker Inc. signature.
+
+[Microsoft WSL setup](https://learn.microsoft.com/en-us/windows/wsl/install) · [Docker Desktop release notes](https://docs.docker.com/desktop/release-notes/#41010)
+
+All PR01 acceptance checks passed on commit `285eabcf88a94e4c2b328e4b99ea04f7b3251ac4`. The branch is ready for owner review and merge. The only test container was PostgreSQL, capped at one CPU and 512 MiB of RAM. The container was stopped after verification. The GitHub workflow passed local lint and has no GitHub-hosted run in this local repository.
+
+Compose initialized all four tables on a fresh volume. The app reached them through the published loopback port. The seven tests confirmed readiness and failure responses, environment-based credentials, repeatable initialization, and session ownership constraints. Git ignores the local environment file. The live HTTP endpoint returned 200 with the app and database ready.
+
+Docker Hub returned EOF while downloading an image layer. The Linux amd64 manifest digest from the Docker Official Images mirror exactly matched Docker Hub. Compose used the matching image under the existing `postgres:17.12` tag.
+
+[Docker Official Images on Amazon ECR Public](https://aws.amazon.com/blogs/containers/docker-official-images-now-available-on-amazon-elastic-container-registry-public/)
+
+**Installation and first start**
+
+Docker reported installation success in its own log. The outer Windows installer process had yet to return an exit code when the running engine was verified.
+
+```text
+2026-12-01T21:43:31.1551236-05:00 | Start Windows PowerShell elevated for Microsoft WSL installation
+Exit code: 0
+```
+
+```text
+2026-12-01T21:43:36.8815610-05:00 | wsl.exe --install --no-distribution
+The operation completed successfully. 
+
+The operation completed successfully. 
+
+Downloading: Windows Subsystem for Linux 3.0.5
+
+
+Installing: Windows Subsystem for Linux 3.0.5
+
+
+Windows Subsystem for Linux 3.0.5 has been installed.
+Exit code: 0
+```
+
+```text
+2026-12-01T21:45:45.2248398-05:00 | wsl.exe --version
+WSL version: 3.0.5.0
+
+Kernel version: 6.18.58.1-1
+
+WSLg version: 1.0.79
+
+MSRDC version: 1.2.7391
+
+Direct3D version: 1.611.1-81528511
+
+DXCore version: 10.0.26100.1-240331-1435.ge-release
+
+Windows version: 10.0.26300.9974
+Exit code: 0
+2026-12-01T21:45:45.4025472-05:00 | wsl.exe --status
+Default Version: 2
+
+WSL1 is not supported with your current machine configuration.
+
+Please enable the "Windows Subsystem for Linux" optional component to use WSL1.
+Exit code: 0
+2026-12-01T21:45:46.2999766-05:00 | wsl.exe --list --verbose
+Windows Subsystem for Linux has no installed distributions.
+
+You can resolve this by installing a distribution with the instructions below:
+
+
+
+Use 'wsl.exe --list --online' to list available distributions
+
+and 'wsl.exe --install <Distro>' to install.
+Exit code: -1
+2026-12-01T21:45:46.3972584-05:00 | Get-CimInstance Win32_OptionalFeature for WSL and VirtualMachinePlatform
+
+Name                              InstallState
+----                              ------------
+VirtualMachinePlatform                       1
+Microsoft-Windows-Subsystem-Linux            2
+
+False HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending
+False HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired
+```
+
+```text
+2026-12-01T21:43:32.1408974-05:00 | Invoke-WebRequest official Docker Desktop 4.101.0 x64 installer and verify SHA-256
+The SSL connection could not be established, see inner exception.
+Exit code: 1
+```
+
+```text
+2026-12-01T21:44:10.4366702-05:00 | curl.exe --fail --location --silent --show-error --retry 2 official Docker Desktop 4.101.0 x64 installer and verify SHA-256
+curl: (35) Recv failure: Connection was reset
+Exit code: 35
+```
+
+```text
+2026-12-01T21:46:05.2777060-05:00 | winget.exe download --id Docker.DockerDesktop --exact --version 4.101.0 --source winget --download-directory C:\Users\LAXMI\Documents\Codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\docker-winget --skip-dependencies --disable-interactivity
+Found Docker Desktop [Docker.DockerDesktop] Version 4.101.0
+This application is licensed to you by its owner.
+Microsoft is not responsible for, nor does it grant any licenses to, third-party packages.
+Dependencies skipped.
+Downloading https://desktop.docker.com/win/main/amd64/247714/Docker%20Desktop%20Installer.exe
+Successfully verified installer hash
+Installer downloaded: C:\Users\LAXMI\Documents\Codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\docker-winget\Docker Desktop_4.101.0_Machine_X64_exe_en-US.exe
+Exit code: 0
+```
+
+```text
+2026-12-01T21:47:02.8919622-05:00 | Docker Desktop Installer.exe install --user --backend=wsl-2 --quiet
+a0b3689ecab384bd17db0d34c1ae4c9ff84e3923a309473d42e1d4c7b930a492
+
+Status    : Valid
+Publisher : CN=Docker Inc, O=Docker Inc, L=Palo Alto, S=California, C=US, SERIALNUMBER=4817464, OID.2.5.4.15=Private Organization, OID.1.3.6.1.4.1.311.60.2.1.2=Delaware, OID.1.3.6.1.4.1.311.60.2.1.3=US
+```
+
+```text
+2026-12-01T21:52:51.4434973-05:00 | Docker Desktop installer log (selected backend and result)
+[2026-12-02T02:47:38.909365600Z][InstallWorkflow][I] Selected backend mode: wsl-2
+[2026-12-02T02:48:13.430399200Z][InstallWorkflow][I] Installation succeeded
+2026-12-01T21:52:51.5237756-05:00 | Docker Desktop log (first-run terms confirmation)
+[2026-12-02T02:49:53.428079300Z][com.docker.backend.exe.ipc] (557f8055) 989dbfdd-BackendAPI S->C Docker-Desktop/4.101.0 (Windows; x64; GUI) POST /license/accept (264.1248ms): OK
+```
+
+```text
+2026-12-01T21:49:38.5815830-05:00 | Start-Process Docker Desktop.exe
+Process ID: 22872
+Launch exit code: 0
+
+ProcessName           Id MainWindowTitle
+-----------           -- ---------------
+com.docker.backend  8392 
+com.docker.backend 30360 
+Docker Desktop     22872 
+```
+
+```text
+2026-12-01T21:53:34.0332385-05:00 | docker buildx imagetools inspect docker.io/library/postgres:17.12 --raw (Linux amd64 manifest)
+ERROR: error getting credentials - err: exec: "docker-credential-desktop": executable file not found in %PATH%, out: ``
+Exit code: 1
+2026-12-01T21:54:22.0323834-05:00 | docker buildx imagetools inspect docker.io/library/postgres:17.12 --raw (Linux amd64 manifest)
+sha256:e711be2c7ff64c9eb8883fc87571621be6caa2f943d825a49e5d20ac5b0221d7
+Exit code: 0
+2026-12-01T21:54:24.0641356-05:00 | docker buildx imagetools inspect public.ecr.aws/docker/library/postgres:17.12 --raw (Linux amd64 manifest)
+sha256:e711be2c7ff64c9eb8883fc87571621be6caa2f943d825a49e5d20ac5b0221d7
+Exit code: 0
+2026-12-01T21:54:24.8748789-05:00 | docker pull --platform linux/amd64 public.ecr.aws/docker/library/postgres@sha256:e711be2c7ff64c9eb8883fc87571621be6caa2f943d825a49e5d20ac5b0221d7
+public.ecr.aws/docker/library/postgres@sha256:e711be2c7ff64c9eb8883fc87571621be6caa2f943d825a49e5d20ac5b0221d7: Pulling from docker/library/postgres
+40748add9f4f: Pulling fs layer
+2149995cda83: Pulling fs layer
+bc01b986a545: Pulling fs layer
+41741ad8f18b: Pulling fs layer
+a7589d02dec6: Pulling fs layer
+7bc04a78df3b: Pulling fs layer
+c5d30bae042e: Pulling fs layer
+09a41098055b: Pulling fs layer
+9c65968cf2ec: Pulling fs layer
+cab0e189e71d: Pulling fs layer
+5560a5ec5caf: Pulling fs layer
+56af9fffdfa1: Pulling fs layer
+6c01c7b031f6: Pulling fs layer
+41741ad8f18b: Download complete
+c5d30bae042e: Download complete
+2149995cda83: Download complete
+09a41098055b: Download complete
+7bc04a78df3b: Download complete
+6c01c7b031f6: Download complete
+5560a5ec5caf: Download complete
+56af9fffdfa1: Download complete
+a7589d02dec6: Download complete
+cab0e189e71d: Download complete
+9c65968cf2ec: Download complete
+40748add9f4f: Download complete
+40748add9f4f: Pull complete
+c5d30bae042e: Pull complete
+09a41098055b: Pull complete
+cab0e189e71d: Pull complete
+5560a5ec5caf: Pull complete
+2149995cda83: Pull complete
+7bc04a78df3b: Pull complete
+9c65968cf2ec: Pull complete
+bc01b986a545: Download complete
+bc01b986a545: Pull complete
+56af9fffdfa1: Pull complete
+41741ad8f18b: Pull complete
+6c01c7b031f6: Pull complete
+a7589d02dec6: Pull complete
+Digest: sha256:e711be2c7ff64c9eb8883fc87571621be6caa2f943d825a49e5d20ac5b0221d7
+Status: Downloaded newer image for public.ecr.aws/docker/library/postgres@sha256:e711be2c7ff64c9eb8883fc87571621be6caa2f943d825a49e5d20ac5b0221d7
+public.ecr.aws/docker/library/postgres@sha256:e711be2c7ff64c9eb8883fc87571621be6caa2f943d825a49e5d20ac5b0221d7
+Exit code: 0
+2026-12-01T21:55:11.6219496-05:00 | docker tag public.ecr.aws/docker/library/postgres@sha256:e711be2c7ff64c9eb8883fc87571621be6caa2f943d825a49e5d20ac5b0221d7 postgres:17.12
+Exit code: 0
+```
+
+**Container acceptance commands**
+
+Earlier Compose attempts stopped during the image download. Temporary CDN signatures were redacted from those outputs.
+
+- `docker compose up -d db` at `2026-12-01T21:51:54.5412646-05:00`. Exit code `1`.
+
+```text
+ Image postgres:17.12 Pulling 
+failed to copy: httpReadSeeker: failed open: failed to do request: Get "https://production.cloudfront.docker.com/registry-v2/docker/registry/v2/blobs/sha256/27/27aa017e1766f3ab3af3701c15f045b222603c679d06876caadc9d24f6093ade/data?Expires=1796182917&Signature=[REDACTED]&Key-Pair-Id=K31B9XRZB58O8Z": EOF
+```
+
+- `docker compose stop db` at `2026-12-01T21:51:57.6057482-05:00`. Exit code `0`. No output.
+
+- `docker compose up -d db` at `2026-12-01T21:52:52.6240082-05:00`. Exit code `1`.
+
+```text
+ Image postgres:17.12 Pulling 
+failed to copy: httpReadSeeker: failed open: failed to do request: Get "https://production.cloudfront.docker.com/registry-v2/docker/registry/v2/blobs/sha256/27/27aa017e1766f3ab3af3701c15f045b222603c679d06876caadc9d24f6093ade/data?Expires=1796182975&Signature=[REDACTED]&Key-Pair-Id=K31B9XRZB58O8Z": EOF
+```
+
+- `docker compose stop db` at `2026-12-01T21:52:56.0779640-05:00`. Exit code `0`. No output.
+
+After Compose started, the first resource update failed because Docker required a swap limit alongside the memory limit. The final run supplied both limits.
+
+- `docker compose up -d db` at `2026-12-01T21:55:40.8660632-05:00`. Exit code `0`.
+
+```text
+ Network pipeline-rescue-pr01-9a6082af45_default Creating 
+ Volume pipeline-rescue-pr01-9a6082af45_db_data Creating 
+ Volume pipeline-rescue-pr01-9a6082af45_db_data Created 
+ Network pipeline-rescue-pr01-9a6082af45_default Created 
+ Container pipeline-rescue-pr01-9a6082af45-db-1 Creating 
+ Container pipeline-rescue-pr01-9a6082af45-db-1 Created 
+ Container pipeline-rescue-pr01-9a6082af45-db-1 Starting 
+ Container pipeline-rescue-pr01-9a6082af45-db-1 Started 
+```
+
+- `docker update --cpus 1 --memory 512m <PR01 test container>` at `2026-12-01T21:55:45.1401438-05:00`. Exit code `1`.
+
+```text
+Error response from daemon: Cannot update container 26b1fef15ea4764a018e8443f80531f5957bca1e8fd664102241a5232f56de25: Memory limit should be smaller than already set memoryswap limit, update the memoryswap at the same time
+```
+
+- `docker compose stop db` at `2026-12-01T21:55:45.4960574-05:00`. Exit code `0`.
+
+```text
+ Container pipeline-rescue-pr01-9a6082af45-db-1 Stopping 
+ Container pipeline-rescue-pr01-9a6082af45-db-1 Stopped 
+```
+
+- `git rev-parse HEAD` at `2026-12-01T21:56:10.2599180-05:00`. Exit code `0`.
+
+```text
+285eabcf88a94e4c2b328e4b99ea04f7b3251ac4
+```
+
+- `wsl.exe --version` at `2026-12-01T21:56:10.3326285-05:00`. Exit code `0`.
+
+```text
+WSL version: 3.0.5.0
+
+Kernel version: 6.18.58.1-1
+
+WSLg version: 1.0.79
+
+MSRDC version: 1.2.7391
+
+Direct3D version: 1.611.1-81528511
+
+DXCore version: 10.0.26100.1-240331-1435.ge-release
+
+Windows version: 10.0.26300.9974
+```
+
+- `wsl.exe --list --verbose` at `2026-12-01T21:56:10.4037655-05:00`. Exit code `0`.
+
+```text
+  NAME              STATE           VERSION
+
+* docker-desktop    Running         2
+```
+
+- `docker version` at `2026-12-01T21:56:10.4814490-05:00`. Exit code `0`.
+
+```text
+Client: Docker Engine - Community
+ Version:           29.10.1
+ API version:       1.57
+ Go version:        go1.27.4
+ Git commit:        c48360f
+ Built:             Tue Nov 24 19:49:13 2026
+ OS/Arch:           windows/amd64
+ Context:           desktop-linux
+
+Server: Docker Desktop 4.101.0 (247714)
+ Engine:
+  Version:          29.10.1
+  API version:      1.57 (minimum version 1.40)
+  Go version:       go1.27.4
+  Git commit:       54cd494
+  Built:            Tue Nov 24 19:44:43 2026
+  OS/Arch:          linux/amd64
+  Experimental:     false
+ containerd:
+  Version:          v2.4.2
+  GitCommit:        b7a25261e029d68978bbf290df0a62fc819b3c51
+ runc:
+  Version:          1.5.3
+  GitCommit:        v1.5.3-0-g46365c62
+ docker-init:
+  Version:          0.19.0
+  GitCommit:        de40ad0
+```
+
+- `docker info` at `2026-12-01T21:56:10.7217651-05:00`. Exit code `0`.
+
+```text
+Client: Docker Engine - Community
+ Version:    29.10.1
+ Context:    desktop-linux
+ Debug Mode: false
+ Plugins:
+  agent: Docker AI Agent Runner (Docker Inc.)
+    Version:  v1.162.0
+    Path:     C:\Users\LAXMI\.docker\cli-plugins\docker-agent.exe
+  ai: Docker AI Agent - Ask Gordon (Docker Inc.)
+    Version:  v1.33.0
+    Path:     C:\Users\LAXMI\.docker\cli-plugins\docker-ai.exe
+  buildx: Docker Buildx (Docker Inc.)
+    Version:  v0.39.0
+    Path:     C:\Users\LAXMI\.docker\cli-plugins\docker-buildx.exe
+  compose: Docker Compose (Docker Inc.)
+    Version:  v5.8.1
+    Path:     C:\Users\LAXMI\.docker\cli-plugins\docker-compose.exe
+  debug: Get a shell into any image or container (Docker Inc.)
+    Version:  0.49.0
+    Path:     C:\Users\LAXMI\.docker\cli-plugins\docker-debug.exe
+  desktop: Docker Desktop commands (Docker Inc.)
+    Version:  4.101.0
+    Path:     C:\Users\LAXMI\.docker\cli-plugins\docker-desktop.exe
+  dhi: CLI for managing Docker Hardened Images (Docker Inc.)
+    Version:  v0.0.13
+    Path:     C:\Users\LAXMI\.docker\cli-plugins\docker-dhi.exe
+  extension: Manages Docker extensions (Docker Inc.)
+    Version:  v0.2.32
+    Path:     C:\Users\LAXMI\.docker\cli-plugins\docker-extension.exe
+  init: Creates Docker-related starter files for your project (Docker Inc.)
+    Version:  v1.4.1
+    Path:     C:\Users\LAXMI\.docker\cli-plugins\docker-init.exe
+  mcp: Docker MCP Plugin (Docker Inc.)
+    Version:  v0.44.3
+    Path:     C:\Users\LAXMI\.docker\cli-plugins\docker-mcp.exe
+  model: Docker Model Runner (Docker Inc.)
+    Version:  v1.2.9
+    Path:     C:\Users\LAXMI\.docker\cli-plugins\docker-model.exe
+  offload: Docker Offload (Docker Inc.)
+    Version:  v0.7.76
+    Path:     C:\Users\LAXMI\.docker\cli-plugins\docker-offload.exe
+  pass: Docker Pass Secrets Manager Plugin (beta) (Docker Inc.)
+    Version:  v0.3.2
+    Path:     C:\Users\LAXMI\.docker\cli-plugins\docker-pass.exe
+  sandbox: "docker sandbox" is deprecated, use Docker Sandboxes instead (Docker Inc.)
+    Version:  v0.13.0
+    Path:     C:\Users\LAXMI\.docker\cli-plugins\docker-sandbox.exe
+  scout: Docker Scout (Docker Inc.)
+    Version:  v1.28.0
+    Path:     C:\Users\LAXMI\.docker\cli-plugins\docker-scout.exe
+
+Server:
+ Containers: 1
+  Running: 0
+  Paused: 0
+  Stopped: 1
+ Images: 1
+ Server Version: 29.10.1
+ Storage Driver: overlayfs
+  driver-type: io.containerd.snapshotter.v1
+ Logging Driver: local
+ Cgroup Driver: cgroupfs
+ Cgroup Version: 2
+ Plugins:
+  Volume: local
+  Network: bridge host ipvlan macvlan null overlay
+  Log: awslogs fluentd gcplogs gelf journald json-file local splunk syslog
+ CDI spec directories:
+  /etc/cdi
+  /var/run/cdi
+ Discovered Devices:
+  cdi: docker.com/gpu=webgpu
+ Swarm: inactive
+ Runtimes: io.containerd.runc.v2 nvidia runc
+ Default Runtime: runc
+ Init Binary: docker-init
+ containerd version: b7a25261e029d68978bbf290df0a62fc819b3c51
+ runc version: v1.5.3-0-g46365c62
+ init version: de40ad0
+ Security Options:
+  seccomp
+   Profile: builtin
+  cgroupns
+ Kernel Version: 6.18.58.1-microsoft-standard-WSL2
+ Operating System: Docker Desktop
+ OSType: linux
+ Architecture: x86_64
+ CPUs: 8
+ Total Memory: 3.699GiB
+ Name: docker-desktop
+ ID: 4c5fd533-577c-40c0-841c-fc5268fa5f77
+ Docker Root Dir: /var/lib/docker
+ Debug Mode: false
+ HTTP Proxy: http.docker.internal:3128
+ HTTPS Proxy: http.docker.internal:3128
+ No Proxy: hubproxy.docker.internal
+ Labels:
+  com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+ Experimental: false
+ Insecure Registries:
+  hubproxy.docker.internal:5555
+  127.0.0.0/8
+  ::1/128
+ Live Restore Enabled: false
+ Firewall Backend: iptables
+```
+
+- `docker compose version` at `2026-12-01T21:56:11.7731242-05:00`. Exit code `0`.
+
+```text
+Docker Compose version v5.8.1
+```
+
+- `python -m pip install -e ".[dev]"` at `2026-12-01T21:56:12.0106296-05:00`. Exit code `0`.
+
+```text
+Obtaining file:///C:/Users/LAXMI/Documents/Codex/2026-12-01/c-users-laxmi-desktop-ai-portfolio-2/outputs/pipeline-rescue
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Checking if build backend supports build_editable: started
+  Checking if build backend supports build_editable: finished with status 'done'
+  Getting requirements to build editable: started
+  Getting requirements to build editable: finished with status 'done'
+  Preparing editable metadata (pyproject.toml): started
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+Requirement already satisfied: fastapi==0.135.1 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pipeline-rescue==0.1.0) (0.135.1)
+Requirement already satisfied: psycopg==3.3.3 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from psycopg[binary]==3.3.3->pipeline-rescue==0.1.0) (3.3.3)
+Requirement already satisfied: python-dotenv==1.2.1 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pipeline-rescue==0.1.0) (1.2.1)
+Requirement already satisfied: uvicorn==0.41.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pipeline-rescue==0.1.0) (0.41.0)
+Requirement already satisfied: starlette>=0.46.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from fastapi==0.135.1->pipeline-rescue==0.1.0) (1.10.0)
+Requirement already satisfied: pydantic>=2.7.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from fastapi==0.135.1->pipeline-rescue==0.1.0) (2.14.4)
+Requirement already satisfied: typing-extensions>=4.8.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from fastapi==0.135.1->pipeline-rescue==0.1.0) (4.16.0)
+Requirement already satisfied: typing-inspection>=0.4.2 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from fastapi==0.135.1->pipeline-rescue==0.1.0) (0.4.5)
+Requirement already satisfied: annotated-doc>=0.0.2 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from fastapi==0.135.1->pipeline-rescue==0.1.0) (0.0.7)
+Requirement already satisfied: tzdata in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from psycopg==3.3.3->psycopg[binary]==3.3.3->pipeline-rescue==0.1.0) (2026.6)
+Requirement already satisfied: psycopg-binary==3.3.3 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from psycopg[binary]==3.3.3->pipeline-rescue==0.1.0) (3.3.3)
+Requirement already satisfied: click>=7.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from uvicorn==0.41.0->pipeline-rescue==0.1.0) (8.5.1)
+Requirement already satisfied: h11>=0.8 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from uvicorn==0.41.0->pipeline-rescue==0.1.0) (0.16.0)
+Requirement already satisfied: httpx==0.28.1 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pipeline-rescue==0.1.0) (0.28.1)
+Requirement already satisfied: pytest==8.4.2 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pipeline-rescue==0.1.0) (8.4.2)
+Requirement already satisfied: anyio in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from httpx==0.28.1->pipeline-rescue==0.1.0) (4.16.0)
+Requirement already satisfied: certifi in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from httpx==0.28.1->pipeline-rescue==0.1.0) (2026.11.20)
+Requirement already satisfied: httpcore==1.* in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from httpx==0.28.1->pipeline-rescue==0.1.0) (1.0.9)
+Requirement already satisfied: idna in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from httpx==0.28.1->pipeline-rescue==0.1.0) (3.20)
+Requirement already satisfied: colorama>=0.4 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pytest==8.4.2->pipeline-rescue==0.1.0) (0.4.6)
+Requirement already satisfied: iniconfig>=1 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pytest==8.4.2->pipeline-rescue==0.1.0) (2.3.1)
+Requirement already satisfied: packaging>=20 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pytest==8.4.2->pipeline-rescue==0.1.0) (26.4)
+Requirement already satisfied: pluggy<2,>=1.5 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pytest==8.4.2->pipeline-rescue==0.1.0) (1.7.0)
+Requirement already satisfied: pygments>=2.7.2 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pytest==8.4.2->pipeline-rescue==0.1.0) (2.21.0)
+Requirement already satisfied: annotated-types>=0.6.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pydantic>=2.7.0->fastapi==0.135.1->pipeline-rescue==0.1.0) (0.8.0)
+Requirement already satisfied: pydantic-core==2.50.5 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pydantic>=2.7.0->fastapi==0.135.1->pipeline-rescue==0.1.0) (2.50.5)
+Checking if build backend supports build_editable: started
+Checking if build backend supports build_editable: finished with status 'done'
+Building wheels for collected packages: pipeline-rescue
+  Building editable for pipeline-rescue (pyproject.toml): started
+  Building editable for pipeline-rescue (pyproject.toml): finished with status 'done'
+  Created wheel for pipeline-rescue: filename=pipeline_rescue-0.1.0-0.editable-py3-none-any.whl size=3005 sha256=ebd219f8c357487c2ed5304568a13d06ef8c555748d628a882cab40c6945e820
+  Stored in directory: C:\Users\LAXMI\AppData\Local\Temp\pip-ephem-wheel-cache-oga_ipy2\wheels\c8\37\01\fe8832d9572ac715e258f202c7bec7607203b2a1ff434b738a
+Successfully built pipeline-rescue
+Installing collected packages: pipeline-rescue
+  Attempting uninstall: pipeline-rescue
+    Found existing installation: pipeline-rescue 0.1.0
+    Uninstalling pipeline-rescue-0.1.0:
+      Successfully uninstalled pipeline-rescue-0.1.0
+Successfully installed pipeline-rescue-0.1.0
+```
+
+- `docker compose up -d db` at `2026-12-01T21:56:26.5610394-05:00`. Exit code `0`.
+
+```text
+ Volume pipeline-rescue-pr01-74fd039f1f_db_data Creating 
+ Network pipeline-rescue-pr01-74fd039f1f_default Creating 
+ Volume pipeline-rescue-pr01-74fd039f1f_db_data Created 
+ Network pipeline-rescue-pr01-74fd039f1f_default Created 
+ Container pipeline-rescue-pr01-74fd039f1f-db-1 Creating 
+ Container pipeline-rescue-pr01-74fd039f1f-db-1 Created 
+ Container pipeline-rescue-pr01-74fd039f1f-db-1 Starting 
+ Container pipeline-rescue-pr01-74fd039f1f-db-1 Started 
+```
+
+- `docker update --cpus 1 --memory 512m --memory-swap 768m 825924c1935a33db1120509d0a0a884aa74828a7c8d00e6efbf47cc81498841d` at `2026-12-01T21:56:29.8310878-05:00`. Exit code `0`.
+
+```text
+825924c1935a33db1120509d0a0a884aa74828a7c8d00e6efbf47cc81498841d
+```
+
+- `docker compose ps db` at `2026-12-01T21:56:33.7479669-05:00`. Exit code `0`.
+
+```text
+NAME                                   IMAGE            COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+pipeline-rescue-pr01-74fd039f1f-db-1   postgres:17.12   "docker-entrypoint.s…"   db        7 seconds ago   Up 6 seconds (healthy)   127.0.0.1:55973->5432/tcp
+```
+
+- `docker compose logs --no-color db` at `2026-12-01T21:56:34.0723913-05:00`. Exit code `0`.
+
+```text
+db-1  | The files belonging to this database system will be owned by user "postgres".
+db-1  | This user must also own the server process.
+db-1  | 
+db-1  | The database cluster will be initialized with locale "en_US.utf8".
+db-1  | The default database encoding has accordingly been set to "UTF8".
+db-1  | The default text search configuration will be set to "english".
+db-1  | 
+db-1  | Data page checksums are disabled.
+db-1  | 
+db-1  | fixing permissions on existing directory /var/lib/postgresql/data ... ok
+db-1  | creating subdirectories ... ok
+db-1  | selecting dynamic shared memory implementation ... posix
+db-1  | selecting default "max_connections" ... 100
+db-1  | selecting default "shared_buffers" ... 128MB
+db-1  | selecting default time zone ... Etc/UTC
+db-1  | creating configuration files ... ok
+db-1  | running bootstrap script ... ok
+db-1  | performing post-bootstrap initialization ... ok
+db-1  | syncing data to disk ... ok
+db-1  | 
+db-1  | 
+db-1  | initdb: warning: enabling "trust" authentication for local connections
+db-1  | initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+db-1  | Success. You can now start the database server using:
+db-1  | 
+db-1  |     pg_ctl -D /var/lib/postgresql/data -l logfile start
+db-1  | 
+db-1  | waiting for server to start....2026-12-02 02:56:32.188 UTC [55] LOG:  starting PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+db-1  | 2026-12-02 02:56:32.192 UTC [55] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+db-1  | 2026-12-02 02:56:32.212 UTC [58] LOG:  database system was shut down at 2026-12-02 02:56:31 UTC
+db-1  | 2026-12-02 02:56:32.231 UTC [55] LOG:  database system is ready to accept connections
+db-1  |  done
+db-1  | server started
+db-1  | CREATE DATABASE
+db-1  | 
+db-1  | 
+db-1  | /usr/local/bin/docker-entrypoint.sh: running /docker-entrypoint-initdb.d/001_schema.sql
+db-1  | BEGIN
+db-1  |  pg_advisory_xact_lock 
+db-1  | -----------------------
+db-1  |  
+db-1  | (1 row)
+db-1  | 
+db-1  | CREATE TABLE
+db-1  | CREATE TABLE
+db-1  | CREATE TABLE
+db-1  | CREATE TABLE
+db-1  | COMMIT
+db-1  | 
+db-1  | 
+db-1  | waiting for server to shut down...2026-12-02 02:56:32.609 UTC [55] LOG:  received fast shutdown request
+db-1  | .2026-12-02 02:56:32.616 UTC [55] LOG:  aborting any active transactions
+db-1  | 2026-12-02 02:56:32.619 UTC [55] LOG:  background worker "logical replication launcher" (PID 61) exited with exit code 1
+db-1  | 2026-12-02 02:56:32.620 UTC [56] LOG:  shutting down
+db-1  | 2026-12-02 02:56:32.624 UTC [56] LOG:  checkpoint starting: shutdown immediate
+db-1  | 2026-12-02 02:56:32.838 UTC [56] LOG:  checkpoint complete: wrote 949 buffers (5.8%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.047 s, sync=0.153 s, total=0.219 s; sync files=321, longest=0.006 s, average=0.001 s; distance=4487 kB, estimate=4487 kB; lsn=0/19632F8, redo lsn=0/19632F8
+db-1  | 2026-12-02 02:56:32.844 UTC [55] LOG:  database system is shut down
+db-1  |  done
+db-1  | server stopped
+db-1  | 
+db-1  | PostgreSQL init process complete; ready for start up.
+db-1  | 
+db-1  | 2026-12-02 02:56:33.042 UTC [1] LOG:  starting PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+db-1  | 2026-12-02 02:56:33.045 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+db-1  | 2026-12-02 02:56:33.045 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+db-1  | 2026-12-02 02:56:33.053 UTC [1] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+db-1  | 2026-12-02 02:56:33.063 UTC [73] LOG:  database system was shut down at 2026-12-02 02:56:32 UTC
+db-1  | 2026-12-02 02:56:33.081 UTC [1] LOG:  database system is ready to accept connections
+```
+
+- `python "C:\Users\LAXMI\Documents\Codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\check-pr01-container-schema.py"` at `2026-12-01T21:56:34.4647859-05:00`. Exit code `0`.
+
+```text
+Database: pipeline_rescue
+User: pipeline_rescue
+PostgreSQL: 17.12 (Debian 17.12-1.pgdg13+1)
+Tables: action_events, action_proposals, agent_steps, incidents
+```
+
+- `python -m pytest -q tests/test_foundation.py` at `2026-12-01T21:56:35.3952059-05:00`. Exit code `0`.
+
+```text
+.......                                                                  [100%]
+7 passed in 4.39s
+```
+
+- `python -m pytest -q` at `2026-12-01T21:56:41.5098326-05:00`. Exit code `0`.
+
+```text
+.......                                                                  [100%]
+7 passed in 4.29s
+```
+
+- `python -m app.db` at `2026-12-01T21:56:47.4252590-05:00`. Exit code `0`.
+
+```text
+Database schema is ready.
+```
+
+- `curl.exe --silent --show-error --include --fail http://127.0.0.1:49673/health` at `2026-12-01T21:56:49.6261156-05:00`. Exit code `0`.
+
+```text
+HTTP/1.1 200 OK
+date: Wed, 02 Dec 2026 02:56:49 GMT
+server: uvicorn
+content-length: 34
+content-type: application/json
+
+{"app":"ready","database":"ready"}
+```
+
+- `actionlint.exe .github/workflows/pipeline-rescue.yml` at `2026-12-01T21:56:49.8210842-05:00`. Exit code `0`. No output.
+
+- `docker compose stop db` at `2026-12-01T21:56:51.0959944-05:00`. Exit code `0`.
+
+```text
+ Container pipeline-rescue-pr01-74fd039f1f-db-1 Stopping 
+ Container pipeline-rescue-pr01-74fd039f1f-db-1 Stopped 
+```
+
+<!-- pr01-docker-install-end -->
 
 ### PR02
 
