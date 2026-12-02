@@ -8,7 +8,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 |---|---|---|---|---|
 | PR01 — App foundation | `feat/pr-foundation` | Done | Y | Seven container-backed tests passed. Docker startup, schema, and the HTTP health endpoint verified. |
 | PR02 — Airflow sandbox and 20 scenarios | `feat/pr-airflow-scenarios` | Done | Y | Captured all 20 live Airflow cases and verified replay, role isolation, and PR01 regressions. |
-| PR03 — Adapters and MCP tools | `feat/pr-mcp-tools` | Not started | N | Pending preceding task / release authorization |
+| PR03 — Adapters and MCP tools | `feat/pr-mcp-tools` | Done | Y | Six tools verified over stdio against all 20 cases. Earlier regression tests passed. |
 | PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Not started | N | Pending preceding task / release authorization |
 | PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Not started | N | Pending preceding task / release authorization |
 | PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Not started | N | Pending preceding task / release authorization |
@@ -1902,7 +1902,357 @@ Peak combined memory across synchronized three-container samples was 1271.9 MiB.
 
 ### PR03
 
-Not run. No test output.
+The owner accepted PR02 and authorized its local merge and PR03. The PR02 branch was fast-forwarded into local main at `c8eed83b8bfce0fe741d7a2f737fe918713f900c`. PR03 implementation commit `b340f59248b4586026e2e27659f73fe3b70493d1` passed all required checks on `feat/pr-mcp-tools`.
+
+The official MCP Python SDK is pinned to 1.27.2. The SDK client and server connect over stdio. Live mode uses the Airflow 3.3.2 public API on loopback. Airflow runs real tasks with scripted synthetic failure conditions. Replay reads the reviewed captured evidence. Live source observations come from the sandbox fixture catalog.
+
+[Pinned MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk/tree/v1.27.2) · [Airflow 3.3.2 REST API](https://airflow.apache.org/docs/apache-airflow/3.3.2/stable-rest-api-ref.html)
+
+**Files changed**
+
+- `adapters/README.md`
+- `adapters/__init__.py`
+- `adapters/airflow.py`
+- `adapters/replay.py`
+- `app/mcp_client.py`
+- `app/mcp_server.py`
+- `app/tool_contracts.py`
+- `pyproject.toml`
+- `tests/test_adapters.py`
+- `tests/test_mcp.py`
+- `STATUS.md`
+
+**Acceptance review**
+
+| Check | Result |
+|---|---|
+| Discover and invoke exactly six tools using the SDK over stdio | Passed. Both live and replay adapters returned matching validated results for all six tools across all twenty scenarios. |
+| Invalid arguments and unauthorized resources | Passed. Tests rejected unknown DAG, run and task IDs, a run from another DAG, path traversal, arbitrary URLs and SQL, unknown tools, mapped tasks and unsupported actions. |
+| Bounded calls and evidence | Passed. Tests exercised connection failure, a slow API response and an oversized response through the actual stdio connection. |
+| Untrusted data and credentials | Passed. A controlled log returned instruction-like text marked as untrusted, with the sandbox password and token removed. Responses for all twenty scenarios contained no label, alias, answer key or tool mapping. The wheel excluded the evaluation directory. |
+| Proposal-only behavior | Passed. The payload was checked against a failed run and task. The route test observed only GET reads after token authentication. Live proposal calls left task states and app database row counts unchanged. |
+| Earlier work | Passed. Fourteen PR01 and PR02 deterministic tests and both PR02 live tests passed. A fresh capture matched the approved Git blob byte for byte. |
+
+**Limitations**
+
+Live mode is scoped to the recorded sandbox DAGs, runs and task IDs. It uses the server-side sandbox password. Reconnect the MCP client if the Airflow token expires or the local password changes. Source observations are synthetic, and the local failure scripts do not contact external systems.
+
+**Command evidence**
+
+The PR03 acceptance command used PR03_LIVE=1 and the generated Airflow password in the server environment. The password is omitted from the ledger. The first dependency install started before the new package directory existed. The final install below passed. The first raw replay comparison saw the Windows checkout line endings. The final comparison used the reviewed Git blob and matched exactly.
+
+- At `2026-12-01T23:00:50.6663172-05:00`. Exit code `0`.
+
+```powershell
+docker compose -f compose.airflow.yml up -d --wait
+```
+
+```text
+ Container pipeline-rescue-airflow-airflow-1 Recreate 
+ Container pipeline-rescue-airflow-airflow-1 Recreated 
+ Container pipeline-rescue-airflow-metadata-1 Starting 
+ Container pipeline-rescue-airflow-metadata-1 Started 
+ Container pipeline-rescue-airflow-metadata-1 Waiting 
+ Container pipeline-rescue-airflow-metadata-1 Healthy 
+ Container pipeline-rescue-airflow-airflow-1 Starting 
+ Container pipeline-rescue-airflow-airflow-1 Started 
+ Container pipeline-rescue-airflow-metadata-1 Waiting 
+ Container pipeline-rescue-airflow-airflow-1 Waiting 
+ Container pipeline-rescue-airflow-metadata-1 Healthy 
+ Container pipeline-rescue-airflow-airflow-1 Healthy 
+```
+
+- At `2026-12-01T23:01:40.3007006-05:00`. Exit code `0`.
+
+```powershell
+docker compose up -d --wait db
+```
+
+```text
+time="2026-12-01T23:01:40-05:00" level=warning msg="Found orphan containers (pipeline-rescue-pr02-app-airflow-1, pipeline-rescue-pr02-app-metadata-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container pipeline-rescue-pr02-app-db-1 Starting 
+ Container pipeline-rescue-pr02-app-db-1 Started 
+ Container pipeline-rescue-pr02-app-db-1 Waiting 
+ Container pipeline-rescue-pr02-app-db-1 Healthy 
+```
+
+- At `2026-12-01T23:00:47.1126134-05:00`. Exit code `1`.
+
+```powershell
+python -m pip install -e ".[dev]"
+```
+
+```text
+Obtaining file:///C:/Users/LAXMI/Documents/Codex/2026-12-01/c-users-laxmi-desktop-ai-portfolio-2/outputs/pipeline-rescue
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Checking if build backend supports build_editable: started
+  Checking if build backend supports build_editable: finished with status 'done'
+  Getting requirements to build editable: started
+  Getting requirements to build editable: finished with status 'error'
+  error: subprocess-exited-with-error
+  
+  Getting requirements to build editable did not run successfully.
+  exit code: 1
+  
+  [6 lines of output]
+  running egg_info
+  writing pipeline_rescue.egg-info\PKG-INFO
+  writing dependency_links to pipeline_rescue.egg-info\dependency_links.txt
+  writing requirements to pipeline_rescue.egg-info\requires.txt
+  writing top-level names to pipeline_rescue.egg-info\top_level.txt
+  error: package directory 'adapters' does not exist
+  [end of output]
+  
+  note: This error originates from a subprocess, and is likely not a problem with pip.
+error: subprocess-exited-with-error
+
+Getting requirements to build editable did not run successfully.
+exit code: 1
+
+See above for output.
+
+note: This error originates from a subprocess, and is likely not a problem with pip.
+```
+
+- At `2026-12-01T23:05:05.1372218-05:00`. Exit code `0`.
+
+```powershell
+python -m pip install -e ".[dev]"
+```
+
+```text
+Obtaining file:///C:/Users/LAXMI/Documents/Codex/2026-12-01/c-users-laxmi-desktop-ai-portfolio-2/outputs/pipeline-rescue
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Checking if build backend supports build_editable: started
+  Checking if build backend supports build_editable: finished with status 'done'
+  Getting requirements to build editable: started
+  Getting requirements to build editable: finished with status 'done'
+  Preparing editable metadata (pyproject.toml): started
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+Requirement already satisfied: fastapi==0.135.1 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pipeline-rescue==0.1.0) (0.135.1)
+Requirement already satisfied: httpx==0.28.1 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pipeline-rescue==0.1.0) (0.28.1)
+Collecting mcp==1.27.2 (from pipeline-rescue==0.1.0)
+  Downloading mcp-1.27.2-py3-none-any.whl.metadata (8.3 kB)
+Requirement already satisfied: psycopg==3.3.3 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from psycopg[binary]==3.3.3->pipeline-rescue==0.1.0) (3.3.3)
+Requirement already satisfied: pydantic==2.14.4 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pipeline-rescue==0.1.0) (2.14.4)
+Requirement already satisfied: python-dotenv==1.2.1 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pipeline-rescue==0.1.0) (1.2.1)
+Requirement already satisfied: uvicorn==0.41.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pipeline-rescue==0.1.0) (0.41.0)
+Requirement already satisfied: starlette>=0.46.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from fastapi==0.135.1->pipeline-rescue==0.1.0) (1.10.0)
+Requirement already satisfied: typing-extensions>=4.8.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from fastapi==0.135.1->pipeline-rescue==0.1.0) (4.16.0)
+Requirement already satisfied: typing-inspection>=0.4.2 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from fastapi==0.135.1->pipeline-rescue==0.1.0) (0.4.5)
+Requirement already satisfied: annotated-doc>=0.0.2 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from fastapi==0.135.1->pipeline-rescue==0.1.0) (0.0.7)
+Requirement already satisfied: anyio in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from httpx==0.28.1->pipeline-rescue==0.1.0) (4.16.0)
+Requirement already satisfied: certifi in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from httpx==0.28.1->pipeline-rescue==0.1.0) (2026.11.20)
+Requirement already satisfied: httpcore==1.* in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from httpx==0.28.1->pipeline-rescue==0.1.0) (1.0.9)
+Requirement already satisfied: idna in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from httpx==0.28.1->pipeline-rescue==0.1.0) (3.20)
+Collecting httpx-sse>=0.4 (from mcp==1.27.2->pipeline-rescue==0.1.0)
+  Downloading httpx_sse-0.4.3-py3-none-any.whl.metadata (9.7 kB)
+Collecting jsonschema>=4.20.0 (from mcp==1.27.2->pipeline-rescue==0.1.0)
+  Downloading jsonschema-4.26.0-py3-none-any.whl.metadata (7.6 kB)
+Collecting pydantic-settings>=2.5.2 (from mcp==1.27.2->pipeline-rescue==0.1.0)
+  Downloading pydantic_settings-2.16.3-py3-none-any.whl.metadata (4.0 kB)
+Collecting pyjwt>=2.10.1 (from pyjwt[crypto]>=2.10.1->mcp==1.27.2->pipeline-rescue==0.1.0)
+  Downloading pyjwt-2.15.1-py3-none-any.whl.metadata (3.5 kB)
+Collecting python-multipart>=0.0.9 (from mcp==1.27.2->pipeline-rescue==0.1.0)
+  Downloading python_multipart-0.0.34-py3-none-any.whl.metadata (6.3 kB)
+Collecting pywin32>=310 (from mcp==1.27.2->pipeline-rescue==0.1.0)
+  Downloading pywin32-312-cp311-cp311-win_amd64.whl.metadata (11 kB)
+Collecting sse-starlette>=1.6.1 (from mcp==1.27.2->pipeline-rescue==0.1.0)
+  Downloading sse_starlette-3.7.1-py3-none-any.whl.metadata (15 kB)
+Requirement already satisfied: tzdata in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from psycopg==3.3.3->psycopg[binary]==3.3.3->pipeline-rescue==0.1.0) (2026.6)
+Requirement already satisfied: psycopg-binary==3.3.3 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from psycopg[binary]==3.3.3->pipeline-rescue==0.1.0) (3.3.3)
+Requirement already satisfied: annotated-types>=0.6.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pydantic==2.14.4->pipeline-rescue==0.1.0) (0.8.0)
+Requirement already satisfied: pydantic-core==2.50.5 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pydantic==2.14.4->pipeline-rescue==0.1.0) (2.50.5)
+Requirement already satisfied: click>=7.0 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from uvicorn==0.41.0->pipeline-rescue==0.1.0) (8.5.1)
+Requirement already satisfied: h11>=0.8 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from uvicorn==0.41.0->pipeline-rescue==0.1.0) (0.16.0)
+Requirement already satisfied: pytest==8.4.2 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pipeline-rescue==0.1.0) (8.4.2)
+Requirement already satisfied: colorama>=0.4 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pytest==8.4.2->pipeline-rescue==0.1.0) (0.4.6)
+Requirement already satisfied: iniconfig>=1 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pytest==8.4.2->pipeline-rescue==0.1.0) (2.3.1)
+Requirement already satisfied: packaging>=20 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pytest==8.4.2->pipeline-rescue==0.1.0) (26.4)
+Requirement already satisfied: pluggy<2,>=1.5 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pytest==8.4.2->pipeline-rescue==0.1.0) (1.7.0)
+Requirement already satisfied: pygments>=2.7.2 in c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pr01-venv\lib\site-packages (from pytest==8.4.2->pipeline-rescue==0.1.0) (2.21.0)
+Collecting attrs>=22.2.0 (from jsonschema>=4.20.0->mcp==1.27.2->pipeline-rescue==0.1.0)
+  Downloading attrs-26.1.0-py3-none-any.whl.metadata (8.8 kB)
+Collecting jsonschema-specifications>=2023.03.6 (from jsonschema>=4.20.0->mcp==1.27.2->pipeline-rescue==0.1.0)
+  Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl.metadata (2.9 kB)
+Collecting referencing>=0.28.4 (from jsonschema>=4.20.0->mcp==1.27.2->pipeline-rescue==0.1.0)
+  Downloading referencing-0.37.0-py3-none-any.whl.metadata (2.8 kB)
+Collecting rpds-py>=0.25.0 (from jsonschema>=4.20.0->mcp==1.27.2->pipeline-rescue==0.1.0)
+  Downloading rpds_py-2026.9.1-cp311-cp311-win_amd64.whl.metadata (4.2 kB)
+INFO: pip is looking at multiple versions of pydantic-settings to determine which version is compatible with other requirements. This could take a while.
+Collecting pydantic-settings>=2.5.2 (from mcp==1.27.2->pipeline-rescue==0.1.0)
+  Downloading pydantic_settings-2.16.2-py3-none-any.whl.metadata (4.0 kB)
+  Downloading pydantic_settings-2.16.1-py3-none-any.whl.metadata (4.0 kB)
+  Downloading pydantic_settings-2.16.0-py3-none-any.whl.metadata (4.0 kB)
+  Downloading pydantic_settings-2.15.0-py3-none-any.whl.metadata (3.9 kB)
+Collecting cryptography>=3.4.0 (from pyjwt[crypto]>=2.10.1->mcp==1.27.2->pipeline-rescue==0.1.0)
+  Downloading cryptography-51.0.0-cp311-abi3-win_amd64.whl.metadata (4.5 kB)
+Collecting cffi>=2.0.0 (from cryptography>=3.4.0->pyjwt[crypto]>=2.10.1->mcp==1.27.2->pipeline-rescue==0.1.0)
+  Downloading cffi-2.1.1-cp311-cp311-win_amd64.whl.metadata (2.6 kB)
+Collecting pycparser (from cffi>=2.0.0->cryptography>=3.4.0->pyjwt[crypto]>=2.10.1->mcp==1.27.2->pipeline-rescue==0.1.0)
+  Downloading pycparser-3.12-py3-none-any.whl.metadata (9.7 kB)
+Downloading mcp-1.27.2-py3-none-any.whl (220 kB)
+Downloading httpx_sse-0.4.3-py3-none-any.whl (9.0 kB)
+Downloading jsonschema-4.26.0-py3-none-any.whl (90 kB)
+Downloading pydantic_settings-2.15.0-py3-none-any.whl (69 kB)
+Downloading pyjwt-2.15.1-py3-none-any.whl (33 kB)
+Downloading python_multipart-0.0.34-py3-none-any.whl (32 kB)
+Downloading pywin32-312-cp311-cp311-win_amd64.whl (6.9 MB)
+Downloading sse_starlette-3.7.1-py3-none-any.whl (18 kB)
+Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
+Downloading cryptography-51.0.0-cp311-abi3-win_amd64.whl (4.0 MB)
+Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl (18 kB)
+Downloading referencing-0.37.0-py3-none-any.whl (26 kB)
+Downloading rpds_py-2026.9.1-cp311-cp311-win_amd64.whl (226 kB)
+Downloading cffi-2.1.1-cp311-cp311-win_amd64.whl (185 kB)
+Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+Checking if build backend supports build_editable: started
+Checking if build backend supports build_editable: finished with status 'done'
+Building wheels for collected packages: pipeline-rescue
+  Building editable for pipeline-rescue (pyproject.toml): started
+  Building editable for pipeline-rescue (pyproject.toml): finished with status 'done'
+  Created wheel for pipeline-rescue: filename=pipeline_rescue-0.1.0-0.editable-py3-none-any.whl size=3071 sha256=c44354c082c14a03da955ab25f619a6efa709e93edd7a03f1c814e825e3c3736
+  Stored in directory: C:\Users\LAXMI\AppData\Local\Temp\pip-ephem-wheel-cache-404tl62t\wheels\c8\37\01\fe8832d9572ac715e258f202c7bec7607203b2a1ff434b738a
+Successfully built pipeline-rescue
+Installing collected packages: rpds-py, pywin32, python-multipart, pyjwt, pycparser, httpx-sse, attrs, referencing, cffi, sse-starlette, pydantic-settings, jsonschema-specifications, cryptography, jsonschema, mcp, pipeline-rescue
+  Attempting uninstall: pipeline-rescue
+    Found existing installation: pipeline-rescue 0.1.0
+    Uninstalling pipeline-rescue-0.1.0:
+      Successfully uninstalled pipeline-rescue-0.1.0
+Successfully installed attrs-26.1.0 cffi-2.1.1 cryptography-51.0.0 httpx-sse-0.4.3 jsonschema-4.26.0 jsonschema-specifications-2025.9.1 mcp-1.27.2 pipeline-rescue-0.1.0 pycparser-3.12 pydantic-settings-2.15.0 pyjwt-2.15.1 python-multipart-0.0.34 pywin32-312 referencing-0.37.0 rpds-py-2026.9.1 sse-starlette-3.7.1
+```
+
+- At `2026-12-01T23:05:53.4797693-05:00`. Exit code `0`.
+
+```powershell
+python -m pytest -q tests/test_adapters.py tests/test_mcp.py
+```
+
+```text
+.........                                                                [100%]
+9 passed in 56.02s
+```
+
+- At `2026-12-01T23:06:21.6901280-05:00`. Exit code `0`.
+
+```powershell
+python -m pytest -q tests/test_foundation.py tests/test_scenarios.py
+```
+
+```text
+..............                                                           [100%]
+14 passed in 9.02s
+```
+
+- At `2026-12-01T23:07:16.9274752-05:00`. Exit code `0`.
+
+```powershell
+python -m pytest -q tests/test_airflow_live.py -m airflow_live
+```
+
+```text
+..                                                                       [100%]
+2 passed in 4.93s
+```
+
+- At `2026-12-01T23:07:23.7437860-05:00`. Exit code `0`.
+
+```powershell
+python -m scenarios.capture --all
+```
+
+```text
+Verified 20 successful reference runs.
+Verified 20 failed trial runs.
+Captured task logs, states, history, DAGs and source metadata for 20 cases.
+```
+
+- At `2026-12-01T23:08:29.1337169-05:00`. Exit code `0`.
+
+```powershell
+@'
+import hashlib
+import subprocess
+from pathlib import Path
+
+recording = Path("scenarios/evidence.json").read_bytes()
+reviewed = subprocess.check_output(["git", "show", "main:scenarios/evidence.json"])
+assert recording == reviewed
+print("The fresh capture matches the reviewed Git blob byte for byte.")
+print("SHA-256:", hashlib.sha256(recording).hexdigest())
+'@ | python -
+```
+
+```text
+The fresh capture matches the reviewed Git blob byte for byte.
+SHA-256: 59dca1f8625f65b0bfba7cd993efa5cf11f9242e129c84eaafcb3dbb642384a7
+```
+
+- At `2026-12-01T23:06:19.2293363-05:00`. Exit code `0`.
+
+```powershell
+python -m pip wheel --no-deps --wheel-dir "$workspace/work/pr03-wheel" .
+```
+
+```text
+Processing c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\outputs\pipeline-rescue
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: pipeline-rescue
+  Building wheel for pipeline-rescue (pyproject.toml): started
+  Building wheel for pipeline-rescue (pyproject.toml): finished with status 'done'
+  Created wheel for pipeline-rescue: filename=pipeline_rescue-0.1.0-py3-none-any.whl size=19444 sha256=768183c5a21d014bb019085b796f19b331a7ea75191213024eaf66819e0a6a53
+  Stored in directory: c:\users\laxmi\documents\codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\work\pip-cache\wheels\c8\37\01\fe8832d9572ac715e258f202c7bec7607203b2a1ff434b738a
+Successfully built pipeline-rescue
+```
+
+- At `2026-12-01T23:07:59.3555960-05:00`. Exit code `0`.
+
+```powershell
+python "$workspace/work/pr03-wheel-check.py"
+```
+
+```text
+The runtime wheel includes the evidence files and excludes the evaluation directory.
+```
+
+- At `2026-12-01T23:08:31.9481359-05:00`. Exit code `0`.
+
+```powershell
+docker compose -f compose.airflow.yml stop
+```
+
+```text
+ Container pipeline-rescue-airflow-airflow-1 Stopping 
+ Container pipeline-rescue-airflow-airflow-1 Stopped 
+ Container pipeline-rescue-airflow-metadata-1 Stopping 
+ Container pipeline-rescue-airflow-metadata-1 Stopped 
+```
+
+- At `2026-12-01T23:08:34.3579830-05:00`. Exit code `0`.
+
+```powershell
+docker compose stop db
+```
+
+```text
+ Container pipeline-rescue-pr02-app-db-1 Stopping 
+ Container pipeline-rescue-pr02-app-db-1 Stopped 
+```
+
+- At `2026-12-01T23:08:35.5660476-05:00`. Exit code `0`.
+
+```powershell
+docker ps --filter name=pipeline-rescue-airflow --filter name=pipeline-rescue-pr02-app --format '{{.Names}} {{.Status}}'
+```
+
+No output.
 
 ### PR04
 
