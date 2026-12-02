@@ -1,10 +1,19 @@
 import psycopg
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from app.config import DatabaseConfigError
 from app.db import schema_is_ready
+from app.incidents import router
 
 app = FastAPI(title="Pipeline Rescue")
+app.include_router(router)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_request: Request, _error: RequestValidationError):
+    return JSONResponse(status_code=422, content={"detail": "Invalid request."})
 
 
 @app.get("/health")
