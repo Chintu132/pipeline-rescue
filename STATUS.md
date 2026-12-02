@@ -6,7 +6,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 
 | Task | Branch | Status | Verified Y/N | Notes |
 |---|---|---|---|---|
-| PR01 — App foundation | `feat/pr-foundation` | Blocked | N | Seven tests passed on native PostgreSQL. Required Docker startup is blocked. |
+| PR01 — App foundation | `feat/pr-foundation` | Blocked | N | Seven tests passed on native PostgreSQL. Docker Desktop and WSL are absent. Installation approval is pending. |
 | PR02 — Airflow sandbox and 20 scenarios | `feat/pr-airflow-scenarios` | Not started | N | Pending preceding task / release authorization |
 | PR03 — Adapters and MCP tools | `feat/pr-mcp-tools` | Not started | N | Pending preceding task / release authorization |
 | PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Not started | N | Pending preceding task / release authorization |
@@ -21,7 +21,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 |---|---|---|---|
 | Pipeline Rescue | REVISE → amendments applied; owner authorized PR01 | Pending | Pending |
 
-Reviewer: Claude; result supplied by owner 2026-12-01; amendments applied in planning files; no reviewed Git SHA (repository not created). No second Claude review claimed. Record subsequent reviewer, date, reviewed commit, blockers, resolution and owner approval here. Architecture approval does not imply test verification.
+The owner supplied the CP1 review from Claude on 2026-12-01. Claude reviewed the planning files before the Git repository existed, so CP1 has no reviewed commit SHA. The approved plan is now in the local repository on `main` at `51d431e595e3a4125c0e0f7cf6607bfe1655a60b`. The owner reported that the follow-up review accepted the PR01 native test evidence, database initialization, health endpoint, and workflow validation. Docker startup is still open.
 
 ## Test evidence (append to the matching task only)
 
@@ -339,6 +339,162 @@ content-type: application/json
 - `actionlint.exe .github/workflows/pipeline-rescue.yml` at `2026-12-01T21:27:46.6797987-05:00`. Exit code `0`. No output.
 
 PR02 remains pending until PR01 passes the Docker startup check, is reviewed and merged, and the owner assigns PR02.
+
+#### Docker follow-up on 2026-12-01
+
+Docker Desktop was absent in both documented install directories, in the uninstall registry, and in the process and service checks. The standalone Compose client loaded the configuration and could not connect to a local Docker engine. No engine pipe was listed. WSL is absent. Windows reports Virtual Machine Platform enabled, an active hypervisor, and 8 GiB installed RAM. The CPU supports Intel VT-x and EPT. The processor WMI flags returned false while Windows reported the active hypervisor. WSL 2 has yet to be started on this host.
+
+Approval is needed to run `wsl.exe --install --no-distribution` with Windows administrator consent and install Docker Desktop for the current Windows user with the WSL 2 backend. Setup may require a restart and first-run terms confirmation. No installation or system setting changes were made during these checks.
+
+[Microsoft WSL installation](https://learn.microsoft.com/en-us/windows/wsl/install) · [Docker Desktop installation](https://docs.docker.com/desktop/setup/install/windows-install/) · [Intel processor specifications](https://www.intel.com/content/www/us/en/products/sku/217185/intel-core-i51155g7-processor-8m-cache-up-to-4-50-ghz/specifications.html)
+
+**Acceptance review**
+
+| Criterion | Evidence |
+|---|---|
+| Deterministic tests on every pull request | The workflow listens to `pull_request` without path filters, starts PostgreSQL, installs the dev dependencies, and runs the full suite. Local `actionlint` passed. A GitHub-hosted run is pending publication. |
+| App and database readiness from `/health` | The native PostgreSQL HTTP smoke test returned 200 and both readiness fields. The suite covered missing schema, missing configuration, and unreachable database responses. |
+| Versioned schema with keys, constraints, and session ownership | Native PostgreSQL created all four tables. Tests checked matching session and run keys, duplicate keys, and trace usage rules. |
+| Safe repeated initialization | The native test ran initialization twice after inserting data and verified the row remained. |
+| Credentials from environment and a clear failure when DB is missing | Configuration tests covered the environment, local `.env`, and `DATABASE_URL` precedence. Missing settings or an unreachable server returned HTTP 503. |
+| No committed secrets | The tracked `.env.example` leaves the password empty. Git ignores `.env`. The workflow password is a fixture for its disposable database. |
+| Required Compose startup and container acceptance | Blocked by the missing engine. The exact `docker version`, `docker info`, and `docker compose version` checks are pending startup. Container schema, connectivity, seven tests, and the HTTP health check remain unverified. |
+
+**Windows host and engine checks**
+
+```text
+Session has an elevated Windows administrator token: False
+
+2026-12-01T21:38:53.8041792-05:00 | Test-Path for Docker Desktop and docker.exe in the documented install folders
+False C:\Program Files\Docker\Docker\Docker Desktop.exe
+False C:\Program Files\Docker\Docker\resources\bin\docker.exe
+False C:\Users\LAXMI\AppData\Local\Programs\DockerDesktop\Docker Desktop.exe
+False C:\Users\LAXMI\AppData\Local\Programs\DockerDesktop\resources\bin\docker.exe
+Exit code: 0
+
+2026-12-01T21:38:53.9347536-05:00 | Get-Command docker,dockerd -All
+No output.
+Exit code: 0
+
+2026-12-01T21:38:55.5605049-05:00 | Query Docker Desktop uninstall registrations in HKLM (64-bit and 32-bit) and HKCU
+No output.
+Exit code: 0
+
+2026-12-01T21:38:55.8638347-05:00 | Get-Process -Name '*docker*' and Get-Service -Name 'com.docker.service'
+No output.
+Exit code: 0
+
+2026-12-01T21:38:55.9105407-05:00 | List Windows named pipes matching docker
+No output.
+Exit code: 0
+
+2026-12-01T21:38:55.9652864-05:00 | Get-ChildItem Env:DOCKER_HOST,Env:DOCKER_CONTEXT
+No output.
+Exit code: 0
+
+2026-12-01T21:38:55.9855381-05:00 | wsl.exe --version
+The Windows Subsystem for Linux is not installed. You can install by running 'wsl.exe --install'.
+
+
+For more information please visit https://aka.ms/wslinstall
+Exit code: 1
+
+2026-12-01T21:38:56.0695505-05:00 | wsl.exe --status
+The Windows Subsystem for Linux is not installed. You can install by running 'wsl.exe --install'.
+
+
+For more information please visit https://aka.ms/wslinstall
+Exit code: 50
+
+2026-12-01T21:38:56.1332236-05:00 | wsl.exe --list --verbose
+The Windows Subsystem for Linux is not installed. You can install by running 'wsl.exe --install'.
+
+
+For more information please visit https://aka.ms/wslinstall
+Exit code: 1
+
+2026-12-01T21:38:56.2053089-05:00 | Get-CimInstance Win32_Processor
+
+Name                                    : 11th Gen Intel(R) Core(TM) i5-1155G7 @ 2.50GHz
+AddressWidth                            : 64
+VMMonitorModeExtensions                 : False
+VirtualizationFirmwareEnabled           : False
+SecondLevelAddressTranslationExtensions : False
+Exit code: 0
+
+2026-12-01T21:38:58.5674837-05:00 | Get-CimInstance Win32_ComputerSystem
+
+HypervisorPresent   : True
+TotalPhysicalMemory : 8316030976
+Exit code: 0
+
+2026-12-01T21:38:58.6719784-05:00 | Get-CimInstance Win32_OperatingSystem
+
+Caption        : Microsoft Windows 11 Home
+Version        : 10.0.26300
+BuildNumber    : 26300
+OSArchitecture : 64-bit
+Exit code: 0
+
+2026-12-01T21:38:59.0199924-05:00 | Get-CimInstance Win32_OptionalFeature for WSL and VirtualMachinePlatform
+
+Name                              InstallState Status
+----                              ------------ ------
+VirtualMachinePlatform                       1 
+Microsoft-Windows-Subsystem-Linux            2
+Exit code: 0
+
+2026-12-01T21:39:02.1665119-05:00 | Get-Service LanmanServer
+
+Name      : LanmanServer
+Status    : Running
+StartType : Automatic
+Exit code: 0
+
+2026-12-01T21:39:02.2259611-05:00 | Get-CimInstance Win32_ComputerSystemProduct
+
+Vendor : Dell Inc.
+Name   : Inspiron 14 5410 2-in-1
+Exit code: 0
+```
+
+```text
+2026-12-01T21:40:00.6748386-05:00 | systeminfo.exe (hypervisor lines only)
+
+                                     Hypervisor enforced Code Integrity
+                                     Hypervisor enforced Code Integrity
+Hyper-V Requirements:          A hypervisor has been detected. Features required for Hyper-V will not be displayed.
+Exit code: 0
+2026-12-01T21:40:04.9541196-05:00 | Get-CimInstance Win32_PhysicalMemory | Select-Object Capacity
+
+
+Capacity : 4294967296
+
+Capacity : 4294967296
+
+Exit code: 0
+2026-12-01T21:40:05.1226630-05:00 | Get-CimInstance -Namespace root/Microsoft/Windows/DeviceGuard -Class Win32_DeviceGuard
+
+VirtualizationBasedSecurityStatus : 2
+
+Exit code: 0
+2026-12-01T21:40:05.1652387-05:00 | docker-compose.exe config --quiet
+Exit code: 0
+2026-12-01T21:40:05.3001364-05:00 | docker-compose.exe up -d db
+failed to connect to the docker API at npipe:////./pipe/docker_engine; check if the path is correct and if the daemon is running: open //./pipe/docker_engine: The system cannot find the file specified.
+Exit code: 1
+2026-12-01T21:40:05.4655273-05:00 | actionlint.exe .github/workflows/pipeline-rescue.yml
+Exit code: 0
+2026-12-01T21:40:05.5551975-05:00 | git check-ignore .env .venv/Lib/test.py
+.env
+.venv/Lib/test.py
+Exit code: 0
+2026-12-01T21:40:05.6515991-05:00 | git ls-files -- .env .env.example
+.env.example
+Exit code: 0
+2026-12-01T21:40:05.7395231-05:00 | git diff --check main..HEAD -- . :!STATUS.md
+Exit code: 0
+```
 
 ### PR02
 
