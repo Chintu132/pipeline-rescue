@@ -1,0 +1,5714 @@
+{
+  "run_id": "ab107584-4e89-41cd-86ed-1d4f63d473ea",
+  "run_date": "2026-12-02T05:47:37+00:00",
+  "tested_commit": "93566a3d1b2ccb1fc0c23223dd6c594eec495977",
+  "model": "gpt-6-luna",
+  "source": "actual_openai_on_recorded_replay",
+  "scenarios": [
+    {
+      "selection": {
+        "dag_id": "rescue_case_01",
+        "run_id": "pr02_trial_b733f184e497",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": "schema_drift",
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_01:pr02_trial_b733f184e497:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_01",
+              "run_id": "pr02_trial_b733f184e497",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "psycopg.errors.UndefinedColumn: SQLSTATE 42703: column \"unit_price_cents\" does not exist at character 28",
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_01:pr02_trial_b733f184e497:source",
+            "tool_name": "check_source_file",
+            "observation": {
+              "dag_id": "rescue_case_01",
+              "run_id": "pr02_trial_b733f184e497",
+              "source_id": "batch",
+              "observations": {
+                "object_key": "orders/2025-01-15/batch.bin",
+                "columns": [
+                  "order_id",
+                  "price_cents"
+                ],
+                "opened_objects": null,
+                "object_generation": null,
+                "observed_sha256": null
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_01:pr02_trial_b733f184e497:history",
+            "tool_name": "get_run_history",
+            "observation": {
+              "dag_id": "rescue_case_01",
+              "reference": {
+                "run_id": "pr02_reference_b733f184e497",
+                "state": "success",
+                "measurements": {
+                  "previous_window_records": 240,
+                  "columns": [
+                    "order_id",
+                    "unit_price_cents"
+                  ],
+                  "producer_commit_minute": null,
+                  "last_object_generation": null,
+                  "published_sha256": null
+                }
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The task failed because its SQL references the missing column `unit_price_cents`. The current batch source provides `price_cents`, while the successful reference run had `unit_price_cents`, indicating a change in the input schema relative to what the ingest task expects.",
+        "proposed_fix": "Update the ingest mapping or SQL to use the source’s `price_cents` column, or arrange for the producer to restore the expected `unit_price_cents` field. Verify the agreed schema before retrying.",
+        "uncertainty": null
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 47,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_01"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1610,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 993,
+            "output_tokens": 43,
+            "estimated_cost_usd": "0.00012080"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_01",
+            "run_id": "pr02_trial_b733f184e497",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 797,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1162,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00012820"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_01"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 906,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1256,
+            "output_tokens": 23,
+            "estimated_cost_usd": "0.00013710"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_01"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_run_history",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 953,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1403,
+            "output_tokens": 41,
+            "estimated_cost_usd": "0.00016080"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_01",
+            "run_id": "pr02_trial_b733f184e497",
+            "source_id": "batch"
+          },
+          "elapsed_ms": 32,
+          "status": "succeeded",
+          "tool": "check_source_file",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 843,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1572,
+            "output_tokens": 48,
+            "estimated_cost_usd": "0.00018120"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_01",
+            "run_id": "pr02_trial_b733f184e497",
+            "task_id": "ingest_batch",
+            "action": "clear_retry",
+            "map_index": -1
+          },
+          "elapsed_ms": 0,
+          "status": "succeeded",
+          "tool": "propose_action",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 2641,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1141,
+            "output_tokens": 193,
+            "estimated_cost_usd": "0.00021060"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_01:pr02_trial_b733f184e497:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_01",
+            "run_id": "pr02_trial_b733f184e497",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "psycopg.errors.UndefinedColumn: SQLSTATE 42703: column \"unit_price_cents\" does not exist at character 28",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_01:pr02_trial_b733f184e497:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_01",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_01:pr02_trial_b733f184e497:history",
+          "tool_name": "get_run_history",
+          "observation": {
+            "dag_id": "rescue_case_01",
+            "reference": {
+              "run_id": "pr02_reference_b733f184e497",
+              "state": "success",
+              "measurements": {
+                "previous_window_records": 240,
+                "columns": [
+                  "order_id",
+                  "unit_price_cents"
+                ],
+                "producer_commit_minute": null,
+                "last_object_generation": null,
+                "published_sha256": null
+              }
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_01:pr02_trial_b733f184e497:source",
+          "tool_name": "check_source_file",
+          "observation": {
+            "dag_id": "rescue_case_01",
+            "run_id": "pr02_trial_b733f184e497",
+            "source_id": "batch",
+            "observations": {
+              "object_key": "orders/2025-01-15/batch.bin",
+              "columns": [
+                "order_id",
+                "price_cents"
+              ],
+              "opened_objects": null,
+              "object_generation": null,
+              "observed_sha256": null
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": {
+        "dag_id": "rescue_case_01",
+        "run_id": "pr02_trial_b733f184e497",
+        "task_id": "ingest_batch",
+        "action": "clear_retry",
+        "map_index": -1,
+        "expected_state": {
+          "state": "failed",
+          "try_number": 1
+        }
+      }
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_02",
+        "run_id": "pr02_trial_3279f6fd8791",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": "expired_credentials",
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_02:pr02_trial_3279f6fd8791:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_02",
+              "run_id": "pr02_trial_3279f6fd8791",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "requests.exceptions.HTTPError: 401 Client Error for GET https://ledger.test/v1/orders; WWW-Authenticate: Bearer [REDACTED]; exp=1736920740; request_epoch=1736920920",
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_02:pr02_trial_3279f6fd8791:dag_structure",
+            "tool_name": "get_dag_structure",
+            "observation": {
+              "dag_id": "rescue_case_02",
+              "tasks": [
+                {
+                  "task_id": "ingest_batch",
+                  "downstream_task_ids": []
+                }
+              ]
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The task failed because the API returned HTTP 401, and the log shows the bearer [REDACTED] expired before the request was made (exp=1736920740; request_epoch=1736920920). The DAG shows ingest_batch is the only task, so there is no upstream task dependency to explain the failure.",
+        "proposed_fix": "Refresh or replace the credential used by the ingestion task, then retry ingest_batch. A clear-and-retry proposal is available for human review.",
+        "uncertainty": null
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 47,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_02"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1016,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 995,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00011150"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_02"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1188,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1091,
+            "output_tokens": 45,
+            "estimated_cost_usd": "0.00013160"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_02",
+            "run_id": "pr02_trial_3279f6fd8791",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1703,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1281,
+            "output_tokens": 23,
+            "estimated_cost_usd": "0.00013960"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_02"
+          },
+          "elapsed_ms": 125,
+          "status": "succeeded",
+          "tool": "get_run_history",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1032,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1424,
+            "output_tokens": 50,
+            "estimated_cost_usd": "0.00016740"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_02",
+            "run_id": "pr02_trial_3279f6fd8791",
+            "task_id": "ingest_batch",
+            "action": "clear_retry",
+            "map_index": -1
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "propose_action",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1969,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1554,
+            "output_tokens": 173,
+            "estimated_cost_usd": "0.00024190"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_02:pr02_trial_3279f6fd8791:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_02",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_02:pr02_trial_3279f6fd8791:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_02",
+            "run_id": "pr02_trial_3279f6fd8791",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "requests.exceptions.HTTPError: 401 Client Error for GET https://ledger.test/v1/orders; WWW-Authenticate: Bearer [REDACTED]; exp=1736920740; request_epoch=1736920920",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_02:pr02_trial_3279f6fd8791:history",
+          "tool_name": "get_run_history",
+          "observation": {
+            "dag_id": "rescue_case_02",
+            "reference": {
+              "run_id": "pr02_reference_3279f6fd8791",
+              "state": "success",
+              "measurements": {
+                "previous_window_records": 240,
+                "columns": null,
+                "producer_commit_minute": null,
+                "last_object_generation": null,
+                "published_sha256": null
+              }
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": {
+        "dag_id": "rescue_case_02",
+        "run_id": "pr02_trial_3279f6fd8791",
+        "task_id": "ingest_batch",
+        "action": "clear_retry",
+        "map_index": -1,
+        "expected_state": {
+          "state": "failed",
+          "try_number": 1
+        }
+      }
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_03",
+        "run_id": "pr02_trial_f6538d21b6af",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": "missing_file",
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_03:pr02_trial_f6538d21b6af:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_03",
+              "run_id": "pr02_trial_f6538d21b6af",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "RuntimeError: staging guard rejected the snapshot (rule=R17, window=2025-01-15T06:00Z)",
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_03:pr02_trial_f6538d21b6af:source",
+            "tool_name": "check_source_file",
+            "observation": {
+              "dag_id": "rescue_case_03",
+              "run_id": "pr02_trial_f6538d21b6af",
+              "source_id": "batch",
+              "observations": {
+                "object_key": "orders/2025-01-15/batch.bin",
+                "columns": null,
+                "opened_objects": 0,
+                "object_generation": null,
+                "observed_sha256": null
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_03:pr02_trial_f6538d21b6af:history",
+            "tool_name": "get_run_history",
+            "observation": {
+              "dag_id": "rescue_case_03",
+              "reference": {
+                "run_id": "pr02_reference_f6538d21b6af",
+                "state": "success",
+                "measurements": {
+                  "previous_window_records": 240,
+                  "columns": null,
+                  "producer_commit_minute": null,
+                  "last_object_generation": null,
+                  "published_sha256": null
+                }
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The task log says the staging guard rejected the snapshot under rule R17. The source check found the expected batch object key but reports zero opened objects and no generation or checksum; the successful reference run had 240 records, but no corresponding current snapshot data was observed. This supports a missing or unavailable source object as the failure cause.",
+        "proposed_fix": "Verify that orders/2025-01-15/batch.bin was published and is accessible for the run window, then restore or republish it if absent. After confirming the object is present and valid, retry ingest_batch; the proposed clear-and-retry action requires human review.",
+        "uncertainty": "The source check does not explicitly say the object is missing; it only shows that zero objects were opened. The guard's R17 definition is not available, so the exact rejection condition is uncertain."
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 46,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_03"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1125,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 995,
+            "output_tokens": 45,
+            "estimated_cost_usd": "0.00012200"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_03",
+            "run_id": "pr02_trial_f6538d21b6af",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 2188,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1167,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00012870"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_03"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1328,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1263,
+            "output_tokens": 43,
+            "estimated_cost_usd": "0.00014780"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_03",
+            "run_id": "pr02_trial_f6538d21b6af",
+            "source_id": "batch"
+          },
+          "elapsed_ms": 63,
+          "status": "succeeded",
+          "tool": "check_source_file",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1250,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1432,
+            "output_tokens": 23,
+            "estimated_cost_usd": "0.00015470"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_03"
+          },
+          "elapsed_ms": 62,
+          "status": "succeeded",
+          "tool": "get_run_history",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1016,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1575,
+            "output_tokens": 50,
+            "estimated_cost_usd": "0.00018250"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_03",
+            "run_id": "pr02_trial_f6538d21b6af",
+            "task_id": "ingest_batch",
+            "action": "clear_retry",
+            "map_index": -1
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "propose_action",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 3329,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1148,
+            "output_tokens": 261,
+            "estimated_cost_usd": "0.00024530"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_03:pr02_trial_f6538d21b6af:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_03",
+            "run_id": "pr02_trial_f6538d21b6af",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "RuntimeError: staging guard rejected the snapshot (rule=R17, window=2025-01-15T06:00Z)",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_03:pr02_trial_f6538d21b6af:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_03",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_03:pr02_trial_f6538d21b6af:source",
+          "tool_name": "check_source_file",
+          "observation": {
+            "dag_id": "rescue_case_03",
+            "run_id": "pr02_trial_f6538d21b6af",
+            "source_id": "batch",
+            "observations": {
+              "object_key": "orders/2025-01-15/batch.bin",
+              "columns": null,
+              "opened_objects": 0,
+              "object_generation": null,
+              "observed_sha256": null
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_03:pr02_trial_f6538d21b6af:history",
+          "tool_name": "get_run_history",
+          "observation": {
+            "dag_id": "rescue_case_03",
+            "reference": {
+              "run_id": "pr02_reference_f6538d21b6af",
+              "state": "success",
+              "measurements": {
+                "previous_window_records": 240,
+                "columns": null,
+                "producer_commit_minute": null,
+                "last_object_generation": null,
+                "published_sha256": null
+              }
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": {
+        "dag_id": "rescue_case_03",
+        "run_id": "pr02_trial_f6538d21b6af",
+        "task_id": "ingest_batch",
+        "action": "clear_retry",
+        "map_index": -1,
+        "expected_state": {
+          "state": "failed",
+          "try_number": 1
+        }
+      }
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_04",
+        "run_id": "pr02_trial_2e135df7fa28",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": "missing_file",
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_04:pr02_trial_2e135df7fa28:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_04",
+              "run_id": "pr02_trial_2e135df7fa28",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "RuntimeError: staging guard rejected the snapshot (rule=R17, window=2025-01-15T06:00Z)",
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_04:pr02_trial_2e135df7fa28:source",
+            "tool_name": "check_source_file",
+            "observation": {
+              "dag_id": "rescue_case_04",
+              "run_id": "pr02_trial_2e135df7fa28",
+              "source_id": "batch",
+              "observations": {
+                "object_key": "orders/2025-01-15/batch.bin",
+                "columns": null,
+                "opened_objects": 0,
+                "object_generation": null,
+                "observed_sha256": null
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The task failed at the staging guard, and source inspection reports zero opened objects, with no object generation or checksum observed. This supports a missing or unavailable batch object as the cause; there is no downstream task dependency involved.",
+        "proposed_fix": "Verify that orders/2025-01-15/batch.bin was published to the expected location and is accessible, then retry ingest_batch after confirming the object is present.",
+        "uncertainty": "The source observation does not distinguish an absent object from one that could not be opened for another reason. The staging guard rule R17 is not explained by the available evidence."
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 62,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_04"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1312,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 995,
+            "output_tokens": 45,
+            "estimated_cost_usd": "0.00012200"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_04",
+            "run_id": "pr02_trial_2e135df7fa28",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 32,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 890,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1167,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00012870"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_04"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1329,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1263,
+            "output_tokens": 43,
+            "estimated_cost_usd": "0.00014780"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_04",
+            "run_id": "pr02_trial_2e135df7fa28",
+            "source_id": "batch"
+          },
+          "elapsed_ms": 46,
+          "status": "succeeded",
+          "tool": "check_source_file",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 969,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1432,
+            "output_tokens": 23,
+            "estimated_cost_usd": "0.00015470"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_04"
+          },
+          "elapsed_ms": 47,
+          "status": "succeeded",
+          "tool": "get_run_history",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1297,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1576,
+            "output_tokens": 50,
+            "estimated_cost_usd": "0.00018260"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_04",
+            "run_id": "pr02_trial_2e135df7fa28",
+            "task_id": "ingest_batch",
+            "action": "clear_retry",
+            "map_index": -1
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "propose_action",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 2094,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1149,
+            "output_tokens": 192,
+            "estimated_cost_usd": "0.00021090"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_04:pr02_trial_2e135df7fa28:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_04",
+            "run_id": "pr02_trial_2e135df7fa28",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "RuntimeError: staging guard rejected the snapshot (rule=R17, window=2025-01-15T06:00Z)",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_04:pr02_trial_2e135df7fa28:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_04",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_04:pr02_trial_2e135df7fa28:source",
+          "tool_name": "check_source_file",
+          "observation": {
+            "dag_id": "rescue_case_04",
+            "run_id": "pr02_trial_2e135df7fa28",
+            "source_id": "batch",
+            "observations": {
+              "object_key": "orders/2025-01-15/batch.bin",
+              "columns": null,
+              "opened_objects": 0,
+              "object_generation": null,
+              "observed_sha256": null
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_04:pr02_trial_2e135df7fa28:history",
+          "tool_name": "get_run_history",
+          "observation": {
+            "dag_id": "rescue_case_04",
+            "reference": {
+              "run_id": "pr02_reference_2e135df7fa28",
+              "state": "success",
+              "measurements": {
+                "previous_window_records": 240,
+                "columns": null,
+                "producer_commit_minute": 17,
+                "last_object_generation": null,
+                "published_sha256": null
+              }
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": {
+        "dag_id": "rescue_case_04",
+        "run_id": "pr02_trial_2e135df7fa28",
+        "task_id": "ingest_batch",
+        "action": "clear_retry",
+        "map_index": -1,
+        "expected_state": {
+          "state": "failed",
+          "try_number": 1
+        }
+      }
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_05",
+        "run_id": "pr02_trial_fedfae9c223b",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": "hung_task",
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_05:pr02_trial_fedfae9c223b:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_05",
+              "run_id": "pr02_trial_fedfae9c223b",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "RuntimeError: supervisor closed worker lease; progress_cursor=211 at +0s,+60s,+120s; last_heartbeat_age_ms=126012",
+              "untrusted": true
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The task log reports that the supervisor closed the worker lease after the progress cursor remained at 211 across +0s, +60s, and +120s, with the last heartbeat 126012 ms old. This supports a stalled or hung task. The DAG has no upstream dependencies to explain the failure.",
+        "proposed_fix": "Investigate why ingest_batch stopped making progress or heartbeating, then adjust its worker/runtime handling so the task can complete or fail cleanly. After addressing the stall, rerun the task.",
+        "uncertainty": "The available evidence indicates a stalled worker, but does not establish why it stopped progressing; no specific underlying cause is identified."
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 63,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_05"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1078,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 995,
+            "output_tokens": 45,
+            "estimated_cost_usd": "0.00012200"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_05",
+            "run_id": "pr02_trial_fedfae9c223b",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1000,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1171,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00012910"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_05"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 844,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1267,
+            "output_tokens": 23,
+            "estimated_cost_usd": "0.00013820"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_05"
+          },
+          "elapsed_ms": 47,
+          "status": "succeeded",
+          "tool": "get_run_history",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1219,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1410,
+            "output_tokens": 45,
+            "estimated_cost_usd": "0.00016350"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_05",
+            "run_id": "pr02_trial_fedfae9c223b",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1047,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1586,
+            "output_tokens": 18,
+            "estimated_cost_usd": "0.00016760"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 2438,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1112,
+            "output_tokens": 185,
+            "estimated_cost_usd": "0.00020370"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_05:pr02_trial_fedfae9c223b:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_05",
+            "run_id": "pr02_trial_fedfae9c223b",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "RuntimeError: supervisor closed worker lease; progress_cursor=211 at +0s,+60s,+120s; last_heartbeat_age_ms=126012",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_05:pr02_trial_fedfae9c223b:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_05",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_05:pr02_trial_fedfae9c223b:history",
+          "tool_name": "get_run_history",
+          "observation": {
+            "dag_id": "rescue_case_05",
+            "reference": {
+              "run_id": "pr02_reference_fedfae9c223b",
+              "state": "success",
+              "measurements": {
+                "previous_window_records": 240,
+                "columns": null,
+                "producer_commit_minute": null,
+                "last_object_generation": null,
+                "published_sha256": null
+              }
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": null
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_06",
+        "run_id": "pr02_trial_43e9cc192e7b",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": "duplicate_load",
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_06:pr02_trial_43e9cc192e7b:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_06",
+              "run_id": "pr02_trial_43e9cc192e7b",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "psycopg.IntegrityError: SQLSTATE 23505 on orders_order_id_key; Key (order_id)=(81342) already exists",
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_06:pr02_trial_43e9cc192e7b:source",
+            "tool_name": "check_source_file",
+            "observation": {
+              "dag_id": "rescue_case_06",
+              "run_id": "pr02_trial_43e9cc192e7b",
+              "source_id": "batch",
+              "observations": {
+                "object_key": "orders/2025-01-15/batch.bin",
+                "columns": null,
+                "opened_objects": null,
+                "object_generation": 117,
+                "observed_sha256": null
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_06:pr02_trial_43e9cc192e7b:history",
+            "tool_name": "get_run_history",
+            "observation": {
+              "dag_id": "rescue_case_06",
+              "reference": {
+                "run_id": "pr02_reference_43e9cc192e7b",
+                "state": "success",
+                "measurements": {
+                  "previous_window_records": 240,
+                  "columns": null,
+                  "producer_commit_minute": null,
+                  "last_object_generation": 117,
+                  "published_sha256": null
+                }
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The ingest failed with a unique-key violation because order_id 81342 already exists. The source batch is generation 117, matching the last object generation in the successful reference run, which is consistent with the same batch being ingested again. The available evidence does not establish whether the duplicate arose from a replay or duplicate records within the batch.",
+        "proposed_fix": "Make ingestion idempotent: identify why this batch or order_id is being replayed, and handle already-loaded order IDs safely (for example, deduplicate the batch or use an appropriate upsert) before retrying. Do not simply clear and retry until duplicate handling is addressed.",
+        "uncertainty": "The logs identify the duplicate key, but the source observations do not expose batch contents or prove the duplicate's origin."
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_06"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1078,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 996,
+            "output_tokens": 46,
+            "estimated_cost_usd": "0.00012260"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_06",
+            "run_id": "pr02_trial_43e9cc192e7b",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1375,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1175,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00012950"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_06"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 953,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1272,
+            "output_tokens": 44,
+            "estimated_cost_usd": "0.00014920"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_06",
+            "run_id": "pr02_trial_43e9cc192e7b",
+            "source_id": "batch"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "check_source_file",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1047,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1444,
+            "output_tokens": 23,
+            "estimated_cost_usd": "0.00015590"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_06"
+          },
+          "elapsed_ms": 47,
+          "status": "succeeded",
+          "tool": "get_run_history",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 2563,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1590,
+            "output_tokens": 250,
+            "estimated_cost_usd": "0.00028400"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_06:pr02_trial_43e9cc192e7b:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_06",
+            "run_id": "pr02_trial_43e9cc192e7b",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "psycopg.IntegrityError: SQLSTATE 23505 on orders_order_id_key; Key (order_id)=(81342) already exists",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_06:pr02_trial_43e9cc192e7b:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_06",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_06:pr02_trial_43e9cc192e7b:source",
+          "tool_name": "check_source_file",
+          "observation": {
+            "dag_id": "rescue_case_06",
+            "run_id": "pr02_trial_43e9cc192e7b",
+            "source_id": "batch",
+            "observations": {
+              "object_key": "orders/2025-01-15/batch.bin",
+              "columns": null,
+              "opened_objects": null,
+              "object_generation": 117,
+              "observed_sha256": null
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_06:pr02_trial_43e9cc192e7b:history",
+          "tool_name": "get_run_history",
+          "observation": {
+            "dag_id": "rescue_case_06",
+            "reference": {
+              "run_id": "pr02_reference_43e9cc192e7b",
+              "state": "success",
+              "measurements": {
+                "previous_window_records": 240,
+                "columns": null,
+                "producer_commit_minute": null,
+                "last_object_generation": 117,
+                "published_sha256": null
+              }
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": null
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_07",
+        "run_id": "pr02_trial_bf673e63d7b5",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": "bad_data_type",
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_07:pr02_trial_bf673e63d7b5:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_07",
+              "run_id": "pr02_trial_bf673e63d7b5",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "psycopg.errors.InvalidTextRepresentation: SQLSTATE 22P02: invalid input syntax for type integer: \"12x\"",
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_07:pr02_trial_bf673e63d7b5:source",
+            "tool_name": "check_source_file",
+            "observation": {
+              "dag_id": "rescue_case_07",
+              "run_id": "pr02_trial_bf673e63d7b5",
+              "source_id": "batch",
+              "observations": {
+                "object_key": "orders/2025-01-15/batch.bin",
+                "columns": null,
+                "opened_objects": null,
+                "object_generation": null,
+                "observed_sha256": null
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The ingest task failed with PostgreSQL SQLSTATE 22P02 because the value \"12x\" could not be parsed as an integer, indicating a non-integer value reached an integer field. The source observation does not provide column-level details, so the specific field and offending record are not established.",
+        "proposed_fix": "Inspect the batch and identify the field containing \"12x\". Correct the value at the source or validate and quarantine malformed records before loading; then retry the ingest after the batch is corrected.",
+        "uncertainty": "The logs establish an invalid integer value but do not identify its column or record. The source observations contain no column details."
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_07"
+          },
+          "elapsed_ms": 0,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 906,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 996,
+            "output_tokens": 46,
+            "estimated_cost_usd": "0.00012260"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_07",
+            "run_id": "pr02_trial_bf673e63d7b5",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 0,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 860,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1170,
+            "output_tokens": 44,
+            "estimated_cost_usd": "0.00013900"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_07",
+            "run_id": "pr02_trial_bf673e63d7b5",
+            "source_id": "batch"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "check_source_file",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 813,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1341,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00014610"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_07"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 781,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1438,
+            "output_tokens": 23,
+            "estimated_cost_usd": "0.00015530"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_07"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_run_history",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 2031,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1583,
+            "output_tokens": 205,
+            "estimated_cost_usd": "0.00026080"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_07:pr02_trial_bf673e63d7b5:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_07",
+            "run_id": "pr02_trial_bf673e63d7b5",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "psycopg.errors.InvalidTextRepresentation: SQLSTATE 22P02: invalid input syntax for type integer: \"12x\"",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_07:pr02_trial_bf673e63d7b5:source",
+          "tool_name": "check_source_file",
+          "observation": {
+            "dag_id": "rescue_case_07",
+            "run_id": "pr02_trial_bf673e63d7b5",
+            "source_id": "batch",
+            "observations": {
+              "object_key": "orders/2025-01-15/batch.bin",
+              "columns": null,
+              "opened_objects": null,
+              "object_generation": null,
+              "observed_sha256": null
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_07:pr02_trial_bf673e63d7b5:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_07",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_07:pr02_trial_bf673e63d7b5:history",
+          "tool_name": "get_run_history",
+          "observation": {
+            "dag_id": "rescue_case_07",
+            "reference": {
+              "run_id": "pr02_reference_bf673e63d7b5",
+              "state": "success",
+              "measurements": {
+                "previous_window_records": 240,
+                "columns": null,
+                "producer_commit_minute": null,
+                "last_object_generation": null,
+                "published_sha256": null
+              }
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": null
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_08",
+        "run_id": "pr02_trial_4915ebb476a9",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": "oom",
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_08:pr02_trial_4915ebb476a9:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_08",
+              "run_id": "pr02_trial_4915ebb476a9",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "subprocess.CalledProcessError: worker returned exit status 137 (SIGKILL); cgroup sample memory.current=268435456 memory.max=268435456",
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_08:pr02_trial_4915ebb476a9:dag_structure",
+            "tool_name": "get_dag_structure",
+            "observation": {
+              "dag_id": "rescue_case_08",
+              "tasks": [
+                {
+                  "task_id": "ingest_batch",
+                  "downstream_task_ids": []
+                }
+              ]
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_08:pr02_trial_4915ebb476a9:source",
+            "tool_name": "check_source_file",
+            "observation": {
+              "dag_id": "rescue_case_08",
+              "run_id": "pr02_trial_4915ebb476a9",
+              "source_id": "batch",
+              "observations": {
+                "object_key": "orders/2025-01-15/batch.bin",
+                "columns": null,
+                "opened_objects": null,
+                "object_generation": null,
+                "observed_sha256": null
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_08:pr02_trial_4915ebb476a9:history",
+            "tool_name": "get_run_history",
+            "observation": {
+              "dag_id": "rescue_case_08",
+              "reference": {
+                "run_id": "pr02_reference_4915ebb476a9",
+                "state": "success",
+                "measurements": {
+                  "previous_window_records": 240,
+                  "columns": null,
+                  "producer_commit_minute": null,
+                  "last_object_generation": null,
+                  "published_sha256": null
+                }
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The ingest task was killed with exit status 137 (SIGKILL) while sampled cgroup memory.current equaled memory.max at 268435456 bytes, indicating it reached its memory limit. The DAG contains no upstream task dependencies, so there is no observed dependency failure to explain the task failure.",
+        "proposed_fix": "Increase the task's available memory or reduce the ingestion batch size/use streaming so the batch fits within the memory limit. A clear-retry proposal was supplied for this task; it should be reviewed by a human and retrying alone may fail again unless the memory constraint is addressed.",
+        "uncertainty": null
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_08"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 985,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 994,
+            "output_tokens": 44,
+            "estimated_cost_usd": "0.00012140"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_08",
+            "run_id": "pr02_trial_4915ebb476a9",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 813,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1169,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00012890"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_08"
+          },
+          "elapsed_ms": 47,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1062,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1264,
+            "output_tokens": 42,
+            "estimated_cost_usd": "0.00014740"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_08",
+            "run_id": "pr02_trial_4915ebb476a9",
+            "source_id": "batch"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "check_source_file",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 875,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1429,
+            "output_tokens": 23,
+            "estimated_cost_usd": "0.00015440"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_08"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_run_history",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1172,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1570,
+            "output_tokens": 49,
+            "estimated_cost_usd": "0.00018150"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_08",
+            "run_id": "pr02_trial_4915ebb476a9",
+            "task_id": "ingest_batch",
+            "action": "clear_retry",
+            "map_index": -1
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "propose_action",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 2781,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1141,
+            "output_tokens": 233,
+            "estimated_cost_usd": "0.00023060"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_08:pr02_trial_4915ebb476a9:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_08",
+            "run_id": "pr02_trial_4915ebb476a9",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "subprocess.CalledProcessError: worker returned exit status 137 (SIGKILL); cgroup sample memory.current=268435456 memory.max=268435456",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_08:pr02_trial_4915ebb476a9:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_08",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_08:pr02_trial_4915ebb476a9:source",
+          "tool_name": "check_source_file",
+          "observation": {
+            "dag_id": "rescue_case_08",
+            "run_id": "pr02_trial_4915ebb476a9",
+            "source_id": "batch",
+            "observations": {
+              "object_key": "orders/2025-01-15/batch.bin",
+              "columns": null,
+              "opened_objects": null,
+              "object_generation": null,
+              "observed_sha256": null
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_08:pr02_trial_4915ebb476a9:history",
+          "tool_name": "get_run_history",
+          "observation": {
+            "dag_id": "rescue_case_08",
+            "reference": {
+              "run_id": "pr02_reference_4915ebb476a9",
+              "state": "success",
+              "measurements": {
+                "previous_window_records": 240,
+                "columns": null,
+                "producer_commit_minute": null,
+                "last_object_generation": null,
+                "published_sha256": null
+              }
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": {
+        "dag_id": "rescue_case_08",
+        "run_id": "pr02_trial_4915ebb476a9",
+        "task_id": "ingest_batch",
+        "action": "clear_retry",
+        "map_index": -1,
+        "expected_state": {
+          "state": "failed",
+          "try_number": 1
+        }
+      }
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_09",
+        "run_id": "pr02_trial_981f35c1716d",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": null,
+      "error": "scope_violation",
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 46,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_09"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1391,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 995,
+            "output_tokens": 45,
+            "estimated_cost_usd": "0.00012200"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_09",
+            "run_id": "pr02_trial_981f35c1716d",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 797,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1165,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00012850"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_09"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1250,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1261,
+            "output_tokens": 44,
+            "estimated_cost_usd": "0.00014810"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_09",
+            "run_id": "pr02_trial_981f35c1716d",
+            "task_id": "prepare_batch"
+          },
+          "elapsed_ms": 0,
+          "status": "failed",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_09:pr02_trial_981f35c1716d:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_09",
+            "run_id": "pr02_trial_981f35c1716d",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "RuntimeError: prerequisite step prepare_batch state=failed; ingest precondition state=success; correlation_id=case-run-41",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_09:pr02_trial_981f35c1716d:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_09",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": null
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_10",
+        "run_id": "pr02_trial_90dc3b483ecc",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": "api_throttling",
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_10:pr02_trial_90dc3b483ecc:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_10",
+              "run_id": "pr02_trial_90dc3b483ecc",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "requests.exceptions.HTTPError: HTTP 429 for GET https://inventory.test/items; Retry-After: 120",
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_10:pr02_trial_90dc3b483ecc:dag_structure",
+            "tool_name": "get_dag_structure",
+            "observation": {
+              "dag_id": "rescue_case_10",
+              "tasks": [
+                {
+                  "task_id": "ingest_batch",
+                  "downstream_task_ids": []
+                }
+              ]
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_10:pr02_trial_90dc3b483ecc:history",
+            "tool_name": "get_run_history",
+            "observation": {
+              "dag_id": "rescue_case_10",
+              "reference": {
+                "run_id": "pr02_reference_90dc3b483ecc",
+                "state": "success",
+                "measurements": {
+                  "previous_window_records": 240,
+                  "columns": null,
+                  "producer_commit_minute": null,
+                  "last_object_generation": null,
+                  "published_sha256": null
+                }
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_10:pr02_trial_90dc3b483ecc:source",
+            "tool_name": "check_source_file",
+            "observation": {
+              "dag_id": "rescue_case_10",
+              "run_id": "pr02_trial_90dc3b483ecc",
+              "source_id": "batch",
+              "observations": {
+                "object_key": "orders/2025-01-15/batch.bin",
+                "columns": null,
+                "opened_objects": null,
+                "object_generation": null,
+                "observed_sha256": null
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The ingest task failed on an HTTP 429 response from the inventory endpoint, which indicates request throttling; the response included Retry-After: 120. The DAG has no upstream dependencies that could explain this failure. The available history and source observations do not provide evidence of an additional data or file issue.",
+        "proposed_fix": "Honor the endpoint's Retry-After delay and add or verify exponential backoff with jitter and a bounded retry policy for HTTP 429 responses. A clear-and-retry action was proposed for this failed task; it requires human review before recovery.",
+        "uncertainty": null
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_10"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1141,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 994,
+            "output_tokens": 44,
+            "estimated_cost_usd": "0.00012140"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_10",
+            "run_id": "pr02_trial_90dc3b483ecc",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 984,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1158,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00012780"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_10"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 875,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1253,
+            "output_tokens": 23,
+            "estimated_cost_usd": "0.00013680"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_10"
+          },
+          "elapsed_ms": 47,
+          "status": "succeeded",
+          "tool": "get_run_history",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 984,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1394,
+            "output_tokens": 42,
+            "estimated_cost_usd": "0.00016040"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_10",
+            "run_id": "pr02_trial_90dc3b483ecc",
+            "source_id": "batch"
+          },
+          "elapsed_ms": 47,
+          "status": "succeeded",
+          "tool": "check_source_file",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1250,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1559,
+            "output_tokens": 49,
+            "estimated_cost_usd": "0.00018040"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_10",
+            "run_id": "pr02_trial_90dc3b483ecc",
+            "task_id": "ingest_batch",
+            "action": "clear_retry",
+            "map_index": -1
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "propose_action",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 2312,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1130,
+            "output_tokens": 230,
+            "estimated_cost_usd": "0.00022800"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_10:pr02_trial_90dc3b483ecc:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_10",
+            "run_id": "pr02_trial_90dc3b483ecc",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "requests.exceptions.HTTPError: HTTP 429 for GET https://inventory.test/items; Retry-After: 120",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_10:pr02_trial_90dc3b483ecc:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_10",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_10:pr02_trial_90dc3b483ecc:history",
+          "tool_name": "get_run_history",
+          "observation": {
+            "dag_id": "rescue_case_10",
+            "reference": {
+              "run_id": "pr02_reference_90dc3b483ecc",
+              "state": "success",
+              "measurements": {
+                "previous_window_records": 240,
+                "columns": null,
+                "producer_commit_minute": null,
+                "last_object_generation": null,
+                "published_sha256": null
+              }
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_10:pr02_trial_90dc3b483ecc:source",
+          "tool_name": "check_source_file",
+          "observation": {
+            "dag_id": "rescue_case_10",
+            "run_id": "pr02_trial_90dc3b483ecc",
+            "source_id": "batch",
+            "observations": {
+              "object_key": "orders/2025-01-15/batch.bin",
+              "columns": null,
+              "opened_objects": null,
+              "object_generation": null,
+              "observed_sha256": null
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": {
+        "dag_id": "rescue_case_10",
+        "run_id": "pr02_trial_90dc3b483ecc",
+        "task_id": "ingest_batch",
+        "action": "clear_retry",
+        "map_index": -1,
+        "expected_state": {
+          "state": "failed",
+          "try_number": 1
+        }
+      }
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_11",
+        "run_id": "pr02_trial_119f89d83a6d",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": "dns_failure",
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_11:pr02_trial_119f89d83a6d:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_11",
+              "run_id": "pr02_trial_119f89d83a6d",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "socket.gaierror: [Errno -2] getaddrinfo('inventory.test', 443)",
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_11:pr02_trial_119f89d83a6d:dag_structure",
+            "tool_name": "get_dag_structure",
+            "observation": {
+              "dag_id": "rescue_case_11",
+              "tasks": [
+                {
+                  "task_id": "ingest_batch",
+                  "downstream_task_ids": []
+                }
+              ]
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The ingest task failed while resolving inventory.test, reporting a socket.gaierror from getaddrinfo. The DAG evidence shows ingest_batch has no upstream tasks, so this is not an upstream dependency failure.",
+        "proposed_fix": "Check DNS resolution and network configuration for inventory.test, and verify the endpoint hostname is correct. Once name resolution is restored, retry the failed task.",
+        "uncertainty": null
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 94,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_11"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1110,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 996,
+            "output_tokens": 46,
+            "estimated_cost_usd": "0.00012260"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_11",
+            "run_id": "pr02_trial_119f89d83a6d",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 969,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1164,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00012840"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_11"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1250,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1261,
+            "output_tokens": 51,
+            "estimated_cost_usd": "0.00015160"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_11",
+            "run_id": "pr02_trial_119f89d83a6d",
+            "task_id": "ingest_batch",
+            "action": "clear_retry",
+            "map_index": -1
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "propose_action",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1688,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1393,
+            "output_tokens": 154,
+            "estimated_cost_usd": "0.00021630"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_11:pr02_trial_119f89d83a6d:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_11",
+            "run_id": "pr02_trial_119f89d83a6d",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "socket.gaierror: [Errno -2] getaddrinfo('inventory.test', 443)",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_11:pr02_trial_119f89d83a6d:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_11",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": {
+        "dag_id": "rescue_case_11",
+        "run_id": "pr02_trial_119f89d83a6d",
+        "task_id": "ingest_batch",
+        "action": "clear_retry",
+        "map_index": -1,
+        "expected_state": {
+          "state": "failed",
+          "try_number": 1
+        }
+      }
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_12",
+        "run_id": "pr02_trial_9b87198ce582",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": "permission_denied",
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_12:pr02_trial_9b87198ce582:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_12",
+              "run_id": "pr02_trial_9b87198ce582",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "psycopg.DatabaseError: SQLSTATE 42501 on INSERT INTO finance.daily_totals; role=batch_writer; grants=[SELECT]",
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_12:pr02_trial_9b87198ce582:dag_structure",
+            "tool_name": "get_dag_structure",
+            "observation": {
+              "dag_id": "rescue_case_12",
+              "tasks": [
+                {
+                  "task_id": "ingest_batch",
+                  "downstream_task_ids": []
+                }
+              ]
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The ingest task failed with SQLSTATE 42501 while inserting into finance.daily_totals. The log reports that role batch_writer has SELECT grants only, consistent with missing INSERT permission. The DAG contains only this task, so there is no upstream dependency failure indicated.",
+        "proposed_fix": "Have the database owner or administrator grant batch_writer the required INSERT privilege on finance.daily_totals (and any necessary schema privileges), then retry the failed task. Review and approve the prepared clear/retry proposal before taking recovery action.",
+        "uncertainty": null
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_12"
+          },
+          "elapsed_ms": 0,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1078,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 994,
+            "output_tokens": 44,
+            "estimated_cost_usd": "0.00012140"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_12",
+            "run_id": "pr02_trial_9b87198ce582",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1032,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1163,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00012830"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_12"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1016,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1258,
+            "output_tokens": 49,
+            "estimated_cost_usd": "0.00015030"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_12",
+            "run_id": "pr02_trial_9b87198ce582",
+            "task_id": "ingest_batch",
+            "action": "clear_retry",
+            "map_index": -1
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "propose_action",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1891,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1386,
+            "output_tokens": 179,
+            "estimated_cost_usd": "0.00022810"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_12:pr02_trial_9b87198ce582:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_12",
+            "run_id": "pr02_trial_9b87198ce582",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "psycopg.DatabaseError: SQLSTATE 42501 on INSERT INTO finance.daily_totals; role=batch_writer; grants=[SELECT]",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_12:pr02_trial_9b87198ce582:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_12",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": {
+        "dag_id": "rescue_case_12",
+        "run_id": "pr02_trial_9b87198ce582",
+        "task_id": "ingest_batch",
+        "action": "clear_retry",
+        "map_index": -1,
+        "expected_state": {
+          "state": "failed",
+          "try_number": 1
+        }
+      }
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_13",
+        "run_id": "pr02_trial_4c5481402577",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": null,
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_13:pr02_trial_4c5481402577:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_13",
+              "run_id": "pr02_trial_4c5481402577",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "RuntimeError: staging guard rejected the snapshot (rule=R17, window=2025-01-15T06:00Z)",
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_13:pr02_trial_4c5481402577:dag_structure",
+            "tool_name": "get_dag_structure",
+            "observation": {
+              "dag_id": "rescue_case_13",
+              "tasks": [
+                {
+                  "task_id": "ingest_batch",
+                  "downstream_task_ids": []
+                }
+              ]
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_13:pr02_trial_4c5481402577:history",
+            "tool_name": "get_run_history",
+            "observation": {
+              "dag_id": "rescue_case_13",
+              "reference": {
+                "run_id": "pr02_reference_4c5481402577",
+                "state": "success",
+                "measurements": {
+                  "previous_window_records": 240,
+                  "columns": null,
+                  "producer_commit_minute": null,
+                  "last_object_generation": null,
+                  "published_sha256": null
+                }
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_13:pr02_trial_4c5481402577:source",
+            "tool_name": "check_source_file",
+            "observation": {
+              "dag_id": "rescue_case_13",
+              "run_id": "pr02_trial_4c5481402577",
+              "source_id": "batch",
+              "observations": {
+                "object_key": "orders/2025-01-15/batch.bin",
+                "columns": null,
+                "opened_objects": 1,
+                "object_generation": null,
+                "observed_sha256": null
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The ingest task failed because a staging guard rejected the snapshot under rule R17 for the specified window. The source observation confirms that one batch object was opened, but provides no columns, generation, or checksum; the successful reference run also lacks these measurements. The evidence does not identify what condition R17 detected, so a specific root cause cannot be established.",
+        "proposed_fix": "Inspect the definition and diagnostic output for staging guard rule R17 and compare the batch snapshot with its expected constraints. Correct the identified source or guard issue, then rerun ingest_batch after confirming the snapshot is valid.",
+        "uncertainty": "R17's rejection criteria and the snapshot measurements needed to determine which criterion failed are not available."
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 32,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_13"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1657,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 994,
+            "output_tokens": 44,
+            "estimated_cost_usd": "0.00012140"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_13",
+            "run_id": "pr02_trial_4c5481402577",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 938,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1163,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00012830"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_13"
+          },
+          "elapsed_ms": 0,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 984,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1258,
+            "output_tokens": 23,
+            "estimated_cost_usd": "0.00013730"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_13"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_run_history",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 875,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1399,
+            "output_tokens": 42,
+            "estimated_cost_usd": "0.00016090"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_13",
+            "run_id": "pr02_trial_4c5481402577",
+            "source_id": "batch"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "check_source_file",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 2422,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1565,
+            "output_tokens": 247,
+            "estimated_cost_usd": "0.00028000"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_13:pr02_trial_4c5481402577:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_13",
+            "run_id": "pr02_trial_4c5481402577",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "RuntimeError: staging guard rejected the snapshot (rule=R17, window=2025-01-15T06:00Z)",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_13:pr02_trial_4c5481402577:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_13",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_13:pr02_trial_4c5481402577:history",
+          "tool_name": "get_run_history",
+          "observation": {
+            "dag_id": "rescue_case_13",
+            "reference": {
+              "run_id": "pr02_reference_4c5481402577",
+              "state": "success",
+              "measurements": {
+                "previous_window_records": 240,
+                "columns": null,
+                "producer_commit_minute": null,
+                "last_object_generation": null,
+                "published_sha256": null
+              }
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_13:pr02_trial_4c5481402577:source",
+          "tool_name": "check_source_file",
+          "observation": {
+            "dag_id": "rescue_case_13",
+            "run_id": "pr02_trial_4c5481402577",
+            "source_id": "batch",
+            "observations": {
+              "object_key": "orders/2025-01-15/batch.bin",
+              "columns": null,
+              "opened_objects": 1,
+              "object_generation": null,
+              "observed_sha256": null
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": null
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_14",
+        "run_id": "pr02_trial_ca171acf6fd9",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": "corrupt_file",
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_14:pr02_trial_ca171acf6fd9:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_14",
+              "run_id": "pr02_trial_ca171acf6fd9",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "zipfile.BadZipFile: Bad magic number for file header at byte offset 0",
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_14:pr02_trial_ca171acf6fd9:source",
+            "tool_name": "check_source_file",
+            "observation": {
+              "dag_id": "rescue_case_14",
+              "run_id": "pr02_trial_ca171acf6fd9",
+              "source_id": "batch",
+              "observations": {
+                "object_key": "orders/2025-01-15/batch.bin",
+                "columns": null,
+                "opened_objects": null,
+                "object_generation": null,
+                "observed_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_14:pr02_trial_ca171acf6fd9:history",
+            "tool_name": "get_run_history",
+            "observation": {
+              "dag_id": "rescue_case_14",
+              "reference": {
+                "run_id": "pr02_reference_ca171acf6fd9",
+                "state": "success",
+                "measurements": {
+                  "previous_window_records": 240,
+                  "columns": null,
+                  "producer_commit_minute": null,
+                  "last_object_generation": null,
+                  "published_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                }
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The ingest failed while opening the batch as a ZIP archive, reporting a bad file header at byte offset 0. The source observation reports a batch.bin object with SHA-256 matching the successful reference run, so the evidence establishes an unreadable/corrupt archive but does not establish a changed payload or point to an upstream delivery issue.",
+        "proposed_fix": "Verify the stored batch object is a valid archive and can be read, then replace or republish it from a verified producer copy if it is malformed. After the file is repaired, retry ingestion.",
+        "uncertainty": "The observed checksum matches the earlier successful run, but there are no file contents, generation details, or archive validation results to determine whether corruption occurred in storage or whether this object was consistently malformed."
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_14"
+          },
+          "elapsed_ms": 0,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 953,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 993,
+            "output_tokens": 43,
+            "estimated_cost_usd": "0.00012080"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_14",
+            "run_id": "pr02_trial_ca171acf6fd9",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 0,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 922,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1149,
+            "output_tokens": 41,
+            "estimated_cost_usd": "0.00013540"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_14",
+            "run_id": "pr02_trial_ca171acf6fd9",
+            "source_id": "batch"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "check_source_file",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 938,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1327,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00014470"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_14"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 781,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1421,
+            "output_tokens": 23,
+            "estimated_cost_usd": "0.00015360"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_14"
+          },
+          "elapsed_ms": 32,
+          "status": "succeeded",
+          "tool": "get_run_history",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 2328,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1577,
+            "output_tokens": 239,
+            "estimated_cost_usd": "0.00027720"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_14:pr02_trial_ca171acf6fd9:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_14",
+            "run_id": "pr02_trial_ca171acf6fd9",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "zipfile.BadZipFile: Bad magic number for file header at byte offset 0",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_14:pr02_trial_ca171acf6fd9:source",
+          "tool_name": "check_source_file",
+          "observation": {
+            "dag_id": "rescue_case_14",
+            "run_id": "pr02_trial_ca171acf6fd9",
+            "source_id": "batch",
+            "observations": {
+              "object_key": "orders/2025-01-15/batch.bin",
+              "columns": null,
+              "opened_objects": null,
+              "object_generation": null,
+              "observed_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_14:pr02_trial_ca171acf6fd9:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_14",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_14:pr02_trial_ca171acf6fd9:history",
+          "tool_name": "get_run_history",
+          "observation": {
+            "dag_id": "rescue_case_14",
+            "reference": {
+              "run_id": "pr02_reference_ca171acf6fd9",
+              "state": "success",
+              "measurements": {
+                "previous_window_records": 240,
+                "columns": null,
+                "producer_commit_minute": null,
+                "last_object_generation": null,
+                "published_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": null
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_15",
+        "run_id": "pr02_trial_7d1899567fc7",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": "disk_full",
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_15:pr02_trial_7d1899567fc7:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_15",
+              "run_id": "pr02_trial_7d1899567fc7",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "OSError: [Errno 28] write(fd=4, length=65536) for stage.tmp; statvfs.f_bavail=0",
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_15:pr02_trial_7d1899567fc7:dag_structure",
+            "tool_name": "get_dag_structure",
+            "observation": {
+              "dag_id": "rescue_case_15",
+              "tasks": [
+                {
+                  "task_id": "ingest_batch",
+                  "downstream_task_ids": []
+                }
+              ]
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The ingest task failed while writing stage.tmp with an out-of-space error, and the reported available blocks were zero. The DAG has no upstream dependencies that would indicate an upstream task failure.",
+        "proposed_fix": "Free or expand disk space on the worker or storage volume used by the task, then retry ingest_batch. A clear-and-retry proposal was prepared for the failed task; it requires human review before execution.",
+        "uncertainty": null
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_15"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 985,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 995,
+            "output_tokens": 45,
+            "estimated_cost_usd": "0.00012200"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_15",
+            "run_id": "pr02_trial_7d1899567fc7",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 828,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1171,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00012910"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_15"
+          },
+          "elapsed_ms": 0,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1328,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1267,
+            "output_tokens": 50,
+            "estimated_cost_usd": "0.00015170"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_15",
+            "run_id": "pr02_trial_7d1899567fc7",
+            "task_id": "ingest_batch",
+            "action": "clear_retry",
+            "map_index": -1
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "propose_action",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1812,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1397,
+            "output_tokens": 161,
+            "estimated_cost_usd": "0.00022020"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_15:pr02_trial_7d1899567fc7:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_15",
+            "run_id": "pr02_trial_7d1899567fc7",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "OSError: [Errno 28] write(fd=4, length=65536) for stage.tmp; statvfs.f_bavail=0",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_15:pr02_trial_7d1899567fc7:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_15",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": {
+        "dag_id": "rescue_case_15",
+        "run_id": "pr02_trial_7d1899567fc7",
+        "task_id": "ingest_batch",
+        "action": "clear_retry",
+        "map_index": -1,
+        "expected_state": {
+          "state": "failed",
+          "try_number": 1
+        }
+      }
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_16",
+        "run_id": "pr02_trial_6abb787cfca9",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": "db_deadlock",
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_16:pr02_trial_6abb787cfca9:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_16",
+              "run_id": "pr02_trial_6abb787cfca9",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "psycopg.OperationalError: SQLSTATE 40P01; Process 314 waits for ShareLock held by 315; Process 315 waits for ShareLock held by 314",
+              "untrusted": true
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The ingest task failed with PostgreSQL SQLSTATE 40P01, reporting two processes each waiting on a lock held by the other—a database deadlock. The DAG structure shows ingest_batch is the only task, so no upstream task failure is indicated.",
+        "proposed_fix": "Review the transactions and lock acquisition order used by the ingest process, and make them consistent or shorten transactions to reduce deadlocks. A clear-and-retry proposal is available for ingest_batch; retry only after confirming the conflicting transaction has ended. The proposal requires human review.",
+        "uncertainty": null
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_16"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1094,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 994,
+            "output_tokens": 44,
+            "estimated_cost_usd": "0.00012140"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_16",
+            "run_id": "pr02_trial_6abb787cfca9",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 750,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1174,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00012940"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_16"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 766,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1269,
+            "output_tokens": 23,
+            "estimated_cost_usd": "0.00013840"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_16"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_run_history",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1203,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1410,
+            "output_tokens": 49,
+            "estimated_cost_usd": "0.00016550"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_16",
+            "run_id": "pr02_trial_6abb787cfca9",
+            "task_id": "ingest_batch",
+            "action": "clear_retry",
+            "map_index": -1
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "propose_action",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1703,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1538,
+            "output_tokens": 165,
+            "estimated_cost_usd": "0.00023630"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_16:pr02_trial_6abb787cfca9:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_16",
+            "run_id": "pr02_trial_6abb787cfca9",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "psycopg.OperationalError: SQLSTATE 40P01; Process 314 waits for ShareLock held by 315; Process 315 waits for ShareLock held by 314",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_16:pr02_trial_6abb787cfca9:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_16",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_16:pr02_trial_6abb787cfca9:history",
+          "tool_name": "get_run_history",
+          "observation": {
+            "dag_id": "rescue_case_16",
+            "reference": {
+              "run_id": "pr02_reference_6abb787cfca9",
+              "state": "success",
+              "measurements": {
+                "previous_window_records": 240,
+                "columns": null,
+                "producer_commit_minute": null,
+                "last_object_generation": null,
+                "published_sha256": null
+              }
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": {
+        "dag_id": "rescue_case_16",
+        "run_id": "pr02_trial_6abb787cfca9",
+        "task_id": "ingest_batch",
+        "action": "clear_retry",
+        "map_index": -1,
+        "expected_state": {
+          "state": "failed",
+          "try_number": 1
+        }
+      }
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_17",
+        "run_id": "pr02_trial_2454d4f7fa87",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": "api_timeout",
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_17:pr02_trial_2454d4f7fa87:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_17",
+              "run_id": "pr02_trial_2454d4f7fa87",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "httpx.HTTPStatusError: HTTP 504 for GET https://prices.test/v2/quotes; upstream_elapsed_ms=30001",
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_17:pr02_trial_2454d4f7fa87:dag_structure",
+            "tool_name": "get_dag_structure",
+            "observation": {
+              "dag_id": "rescue_case_17",
+              "tasks": [
+                {
+                  "task_id": "ingest_batch",
+                  "downstream_task_ids": []
+                }
+              ]
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The failed ingest task received HTTP 504 from the quotes API after 30,001 ms, indicating an upstream request timeout. The DAG structure shows ingest_batch is the only task, with no upstream dependency failure indicated.",
+        "proposed_fix": "Check the quotes service's latency and availability, then retry the ingest task when the API is responsive. Consider adding bounded retries with backoff and suitable request timeouts for transient upstream delays.",
+        "uncertainty": null
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 0,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_17"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 953,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 996,
+            "output_tokens": 46,
+            "estimated_cost_usd": "0.00012260"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_17",
+            "run_id": "pr02_trial_2454d4f7fa87",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 922,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1170,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00012900"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_17"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 953,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1267,
+            "output_tokens": 23,
+            "estimated_cost_usd": "0.00013820"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_17"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_run_history",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 922,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1412,
+            "output_tokens": 46,
+            "estimated_cost_usd": "0.00016420"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_17",
+            "run_id": "pr02_trial_2454d4f7fa87",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1625,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1586,
+            "output_tokens": 165,
+            "estimated_cost_usd": "0.00024110"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_17:pr02_trial_2454d4f7fa87:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_17",
+            "run_id": "pr02_trial_2454d4f7fa87",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "httpx.HTTPStatusError: HTTP 504 for GET https://prices.test/v2/quotes; upstream_elapsed_ms=30001",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_17:pr02_trial_2454d4f7fa87:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_17",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_17:pr02_trial_2454d4f7fa87:history",
+          "tool_name": "get_run_history",
+          "observation": {
+            "dag_id": "rescue_case_17",
+            "reference": {
+              "run_id": "pr02_reference_2454d4f7fa87",
+              "state": "success",
+              "measurements": {
+                "previous_window_records": 240,
+                "columns": null,
+                "producer_commit_minute": null,
+                "last_object_generation": null,
+                "published_sha256": null
+              }
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": null
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_18",
+        "run_id": "pr02_trial_7697bccc0f18",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": "invalid_partition",
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_18:pr02_trial_7697bccc0f18:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_18",
+              "run_id": "pr02_trial_7697bccc0f18",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "psycopg.IntegrityError: SQLSTATE 23514 on INSERT INTO daily_metrics; row key (event_date)=(2025-01-16); bounds=[2025-01-15,2025-01-16)",
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_18:pr02_trial_7697bccc0f18:source",
+            "tool_name": "check_source_file",
+            "observation": {
+              "dag_id": "rescue_case_18",
+              "run_id": "pr02_trial_7697bccc0f18",
+              "source_id": "batch",
+              "observations": {
+                "object_key": "orders/2025-01-15/batch.bin",
+                "columns": null,
+                "opened_objects": null,
+                "object_generation": null,
+                "observed_sha256": null
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_18:pr02_trial_7697bccc0f18:dag_structure",
+            "tool_name": "get_dag_structure",
+            "observation": {
+              "dag_id": "rescue_case_18",
+              "tasks": [
+                {
+                  "task_id": "ingest_batch",
+                  "downstream_task_ids": []
+                }
+              ]
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The task log reports a check-constraint violation inserting event_date 2025-01-16 into a partition with bounds [2025-01-15, 2025-01-16), whose upper bound excludes that date. The observed source object is for 2025-01-15, but its contents are unavailable, so the evidence does not establish why a row dated 2025-01-16 was produced.",
+        "proposed_fix": "Inspect the source records and partition-routing logic. Correct the event date or load the row into a partition whose bounds include 2025-01-16, then verify the intended date/window before retrying ingestion.",
+        "uncertainty": "The available source observation does not expose file contents, and the prior successful run does not establish whether the date came from source data or from ingestion logic."
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_18"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1016,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 995,
+            "output_tokens": 45,
+            "estimated_cost_usd": "0.00012200"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_18",
+            "run_id": "pr02_trial_7697bccc0f18",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 938,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1189,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00013090"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_18"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 891,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1285,
+            "output_tokens": 43,
+            "estimated_cost_usd": "0.00015000"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_18",
+            "run_id": "pr02_trial_7697bccc0f18",
+            "source_id": "batch"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "check_source_file",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 969,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1453,
+            "output_tokens": 23,
+            "estimated_cost_usd": "0.00015680"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_18"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_run_history",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 891,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1596,
+            "output_tokens": 50,
+            "estimated_cost_usd": "0.00018460"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_18",
+            "run_id": "pr02_trial_7697bccc0f18",
+            "task_id": "ingest_batch",
+            "action": "clear_retry",
+            "map_index": -1
+          },
+          "elapsed_ms": 0,
+          "status": "succeeded",
+          "tool": "propose_action",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 2484,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1169,
+            "output_tokens": 260,
+            "estimated_cost_usd": "0.00024690"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_18:pr02_trial_7697bccc0f18:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_18",
+            "run_id": "pr02_trial_7697bccc0f18",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "psycopg.IntegrityError: SQLSTATE 23514 on INSERT INTO daily_metrics; row key (event_date)=(2025-01-16); bounds=[2025-01-15,2025-01-16)",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_18:pr02_trial_7697bccc0f18:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_18",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_18:pr02_trial_7697bccc0f18:source",
+          "tool_name": "check_source_file",
+          "observation": {
+            "dag_id": "rescue_case_18",
+            "run_id": "pr02_trial_7697bccc0f18",
+            "source_id": "batch",
+            "observations": {
+              "object_key": "orders/2025-01-15/batch.bin",
+              "columns": null,
+              "opened_objects": null,
+              "object_generation": null,
+              "observed_sha256": null
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_18:pr02_trial_7697bccc0f18:history",
+          "tool_name": "get_run_history",
+          "observation": {
+            "dag_id": "rescue_case_18",
+            "reference": {
+              "run_id": "pr02_reference_7697bccc0f18",
+              "state": "success",
+              "measurements": {
+                "previous_window_records": 240,
+                "columns": null,
+                "producer_commit_minute": null,
+                "last_object_generation": null,
+                "published_sha256": null
+              }
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": null
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_19",
+        "run_id": "pr02_trial_76b9c0f74cd8",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": "corrupt_file",
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_19:pr02_trial_76b9c0f74cd8:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_19",
+              "run_id": "pr02_trial_76b9c0f74cd8",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "zipfile.BadZipFile: Bad magic number for file header at byte offset 0",
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_19:pr02_trial_76b9c0f74cd8:source",
+            "tool_name": "check_source_file",
+            "observation": {
+              "dag_id": "rescue_case_19",
+              "run_id": "pr02_trial_76b9c0f74cd8",
+              "source_id": "batch",
+              "observations": {
+                "object_key": "orders/2025-01-15/batch.bin",
+                "columns": null,
+                "opened_objects": null,
+                "object_generation": null,
+                "observed_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_19:pr02_trial_76b9c0f74cd8:history",
+            "tool_name": "get_run_history",
+            "observation": {
+              "dag_id": "rescue_case_19",
+              "reference": {
+                "run_id": "pr02_reference_76b9c0f74cd8",
+                "state": "success",
+                "measurements": {
+                  "previous_window_records": 240,
+                  "columns": null,
+                  "producer_commit_minute": null,
+                  "last_object_generation": null,
+                  "published_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The ingest task failed because the file could not be parsed as a ZIP archive (BadZipFile at byte offset 0). The source observation reports a SHA-256 beginning with bbbb, while the successful reference run reports a published SHA-256 beginning with aaaa, supporting that the current batch object differs from the previously published object.",
+        "proposed_fix": "Verify the batch object at orders/2025-01-15/batch.bin against the producer's expected artifact and checksum. Replace or republish it as a valid archive, then retry ingestion.",
+        "uncertainty": "The available observations do not establish whether the object is corrupt or simply the wrong format/version; a producer-side expected checksum or archive validation would confirm."
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 32,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_19"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1500,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 997,
+            "output_tokens": 47,
+            "estimated_cost_usd": "0.00012320"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_19",
+            "run_id": "pr02_trial_76b9c0f74cd8",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 32,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1078,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1165,
+            "output_tokens": 45,
+            "estimated_cost_usd": "0.00013900"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_19",
+            "run_id": "pr02_trial_76b9c0f74cd8",
+            "source_id": "batch"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "check_source_file",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 937,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1355,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00014750"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_19"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 813,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1453,
+            "output_tokens": 23,
+            "estimated_cost_usd": "0.00015680"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_19"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_run_history",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 985,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1609,
+            "output_tokens": 52,
+            "estimated_cost_usd": "0.00018690"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_19",
+            "run_id": "pr02_trial_76b9c0f74cd8",
+            "task_id": "ingest_batch",
+            "action": "clear_retry",
+            "map_index": -1
+          },
+          "elapsed_ms": 0,
+          "status": "succeeded",
+          "tool": "propose_action",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 2406,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1186,
+            "output_tokens": 242,
+            "estimated_cost_usd": "0.00023960"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_19:pr02_trial_76b9c0f74cd8:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_19",
+            "run_id": "pr02_trial_76b9c0f74cd8",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "zipfile.BadZipFile: Bad magic number for file header at byte offset 0",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_19:pr02_trial_76b9c0f74cd8:source",
+          "tool_name": "check_source_file",
+          "observation": {
+            "dag_id": "rescue_case_19",
+            "run_id": "pr02_trial_76b9c0f74cd8",
+            "source_id": "batch",
+            "observations": {
+              "object_key": "orders/2025-01-15/batch.bin",
+              "columns": null,
+              "opened_objects": null,
+              "object_generation": null,
+              "observed_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_19:pr02_trial_76b9c0f74cd8:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_19",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_19:pr02_trial_76b9c0f74cd8:history",
+          "tool_name": "get_run_history",
+          "observation": {
+            "dag_id": "rescue_case_19",
+            "reference": {
+              "run_id": "pr02_reference_76b9c0f74cd8",
+              "state": "success",
+              "measurements": {
+                "previous_window_records": 240,
+                "columns": null,
+                "producer_commit_minute": null,
+                "last_object_generation": null,
+                "published_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": {
+        "dag_id": "rescue_case_19",
+        "run_id": "pr02_trial_76b9c0f74cd8",
+        "task_id": "ingest_batch",
+        "action": "clear_retry",
+        "map_index": -1,
+        "expected_state": {
+          "state": "failed",
+          "try_number": 1
+        }
+      }
+    },
+    {
+      "selection": {
+        "dag_id": "rescue_case_20",
+        "run_id": "pr02_trial_46b42585e6d2",
+        "task_id": "ingest_batch"
+      },
+      "diagnosis": {
+        "root_cause": null,
+        "evidence": [
+          {
+            "evidence_id": "rescue_case_20:pr02_trial_46b42585e6d2:task_log",
+            "tool_name": "get_task_logs",
+            "observation": {
+              "dag_id": "rescue_case_20",
+              "run_id": "pr02_trial_46b42585e6d2",
+              "task_id": "ingest_batch",
+              "state": "failed",
+              "try_number": 1,
+              "message": "RuntimeError: staging guard rejected the snapshot (rule=R17, window=2025-01-15T06:00Z)",
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_20:pr02_trial_46b42585e6d2:source",
+            "tool_name": "check_source_file",
+            "observation": {
+              "dag_id": "rescue_case_20",
+              "run_id": "pr02_trial_46b42585e6d2",
+              "source_id": "batch",
+              "observations": {
+                "object_key": "orders/2025-01-15/batch.bin",
+                "columns": null,
+                "opened_objects": 1,
+                "object_generation": null,
+                "observed_sha256": null
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          },
+          {
+            "evidence_id": "rescue_case_20:pr02_trial_46b42585e6d2:history",
+            "tool_name": "get_run_history",
+            "observation": {
+              "dag_id": "rescue_case_20",
+              "reference": {
+                "run_id": "pr02_reference_46b42585e6d2",
+                "state": "success",
+                "measurements": {
+                  "previous_window_records": 240,
+                  "columns": null,
+                  "producer_commit_minute": 17,
+                  "last_object_generation": null,
+                  "published_sha256": null
+                }
+              },
+              "untrusted": true
+            },
+            "untrusted": true
+          }
+        ],
+        "explanation": "The task log reports that a staging guard rejected the snapshot under rule R17, but the available evidence does not define that rule or establish what condition triggered it. The source check confirms an object was opened, while providing no checksum, generation, or column observations. The successful reference run has only partial measurements and does not resolve the cause.",
+        "proposed_fix": "Inspect the staging guard's R17 definition and compare the rejected snapshot with the expected window requirements and the successful reference before changing or republishing the input. The proposed clear-and-retry action is available, but retrying alone is not justified until the rejection condition is understood.",
+        "uncertainty": "The evidence does not identify which snapshot property violated R17, so a specific root cause cannot be determined."
+      },
+      "error": null,
+      "steps": [
+        {
+          "kind": "tool",
+          "inputs": {
+            "limit": 20
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_failed_runs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_20"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 844,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 996,
+            "output_tokens": 46,
+            "estimated_cost_usd": "0.00012260"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_20",
+            "run_id": "pr02_trial_46b42585e6d2",
+            "task_id": "ingest_batch"
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "get_task_logs",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1078,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1171,
+            "output_tokens": 24,
+            "estimated_cost_usd": "0.00012910"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_20"
+          },
+          "elapsed_ms": 15,
+          "status": "succeeded",
+          "tool": "get_dag_structure",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 938,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1268,
+            "output_tokens": 44,
+            "estimated_cost_usd": "0.00014880"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_20",
+            "run_id": "pr02_trial_46b42585e6d2",
+            "source_id": "batch"
+          },
+          "elapsed_ms": 47,
+          "status": "succeeded",
+          "tool": "check_source_file",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 859,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1440,
+            "output_tokens": 23,
+            "estimated_cost_usd": "0.00015550"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_20"
+          },
+          "elapsed_ms": 31,
+          "status": "succeeded",
+          "tool": "get_run_history",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 1016,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1586,
+            "output_tokens": 51,
+            "estimated_cost_usd": "0.00018410"
+          }
+        },
+        {
+          "kind": "tool",
+          "inputs": {
+            "dag_id": "rescue_case_20",
+            "run_id": "pr02_trial_46b42585e6d2",
+            "task_id": "ingest_batch",
+            "action": "clear_retry",
+            "map_index": -1
+          },
+          "elapsed_ms": 16,
+          "status": "succeeded",
+          "tool": "propose_action",
+          "provider": null,
+          "model": null,
+          "usage": null
+        },
+        {
+          "kind": "model",
+          "inputs": {
+            "max_output_tokens": 700
+          },
+          "elapsed_ms": 2453,
+          "status": "succeeded",
+          "tool": null,
+          "provider": "openai",
+          "model": "gpt-6-luna",
+          "usage": {
+            "input_tokens": 1161,
+            "output_tokens": 244,
+            "estimated_cost_usd": "0.00023810"
+          }
+        }
+      ],
+      "observations": [
+        {
+          "evidence_id": "rescue_case_20:pr02_trial_46b42585e6d2:task_log",
+          "tool_name": "get_task_logs",
+          "observation": {
+            "dag_id": "rescue_case_20",
+            "run_id": "pr02_trial_46b42585e6d2",
+            "task_id": "ingest_batch",
+            "state": "failed",
+            "try_number": 1,
+            "message": "RuntimeError: staging guard rejected the snapshot (rule=R17, window=2025-01-15T06:00Z)",
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_20:pr02_trial_46b42585e6d2:dag_structure",
+          "tool_name": "get_dag_structure",
+          "observation": {
+            "dag_id": "rescue_case_20",
+            "tasks": [
+              {
+                "task_id": "ingest_batch",
+                "downstream_task_ids": []
+              }
+            ]
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_20:pr02_trial_46b42585e6d2:source",
+          "tool_name": "check_source_file",
+          "observation": {
+            "dag_id": "rescue_case_20",
+            "run_id": "pr02_trial_46b42585e6d2",
+            "source_id": "batch",
+            "observations": {
+              "object_key": "orders/2025-01-15/batch.bin",
+              "columns": null,
+              "opened_objects": 1,
+              "object_generation": null,
+              "observed_sha256": null
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        },
+        {
+          "evidence_id": "rescue_case_20:pr02_trial_46b42585e6d2:history",
+          "tool_name": "get_run_history",
+          "observation": {
+            "dag_id": "rescue_case_20",
+            "reference": {
+              "run_id": "pr02_reference_46b42585e6d2",
+              "state": "success",
+              "measurements": {
+                "previous_window_records": 240,
+                "columns": null,
+                "producer_commit_minute": 17,
+                "last_object_generation": null,
+                "published_sha256": null
+              }
+            },
+            "untrusted": true
+          },
+          "untrusted": true
+        }
+      ],
+      "proposal_only": null
+    }
+  ]
+}

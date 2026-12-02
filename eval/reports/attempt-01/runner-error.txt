@@ -1,0 +1,38 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\LAXMI\Documents\Codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\outputs\pipeline-rescue\eval\run.py", line 381, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "C:\Users\LAXMI\Documents\Codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\outputs\pipeline-rescue\eval\run.py", line 372, in main
+    report = asyncio.run(evaluate(args.output, args.budget_ledger, args.budget))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\LAXMI\AppData\Local\Programs\Python\Python311\Lib\asyncio\runners.py", line 190, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "C:\Users\LAXMI\AppData\Local\Programs\Python\Python311\Lib\asyncio\runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\LAXMI\AppData\Local\Programs\Python\Python311\Lib\asyncio\base_events.py", line 654, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\LAXMI\Documents\Codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\outputs\pipeline-rescue\eval\run.py", line 359, in evaluate
+    checkpoint(path, report, traces, journal)
+  File "C:\Users\LAXMI\Documents\Codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\outputs\pipeline-rescue\eval\run.py", line 253, in checkpoint
+    report["trace_sha256"] = digest(traces)
+                             ^^^^^^^^^^^^^^
+  File "C:\Users\LAXMI\Documents\Codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\outputs\pipeline-rescue\eval\score.py", line 45, in digest
+    data = json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\LAXMI\AppData\Local\Programs\Python\Python311\Lib\json\__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "C:\Users\LAXMI\AppData\Local\Programs\Python\Python311\Lib\json\encoder.py", line 200, in encode
+    chunks = self.iterencode(o, _one_shot=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\LAXMI\AppData\Local\Programs\Python\Python311\Lib\json\encoder.py", line 258, in iterencode
+    return _iterencode(o, 0)
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\LAXMI\AppData\Local\Programs\Python\Python311\Lib\json\encoder.py", line 180, in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+TypeError: Object of type Decimal is not JSON serializable

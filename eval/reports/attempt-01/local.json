@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "run_id": "8e0458fb-b141-43af-912f-49fe4afcf896",
+  "mode": "live-model",
+  "provider": "openai",
+  "started_at": "2026-12-02T05:45:12+00:00",
+  "finished_at": null,
+  "identity": {
+    "revision": "9314bd4efd1d8ef772f15e5dcac61a9e3f4a58ed",
+    "dataset_sha256": "ecb4790028ca2e325947467c47ead94fdfefbcf8868a7872cfbc2881db2bed45",
+    "prompt_sha256": "4c0526ff4e15600ddd76b0ddb068a13c2459ca7d69a2e56bdf4e53871360bde2",
+    "config_sha256": "251ddc17b2f8766e7b9fdeadbd22f93fb8eb00363ca1939d66a426d532c7f819",
+    "config": {
+      "model": "gpt-6-luna",
+      "endpoint": "chat/completions",
+      "service_tier": "default",
+      "reasoning_effort": "none",
+      "store": false,
+      "parallel_tool_calls": false,
+      "sdk": "3.60.0",
+      "retries": 0,
+      "limits": {
+        "model_calls": 6,
+        "tool_calls": 10,
+        "output_tokens": 700,
+        "total_seconds": 60,
+        "model_seconds": 15,
+        "tool_seconds": 12
+      },
+      "max_request_bytes": 16000,
+      "max_requests": 120,
+      "adapter": "replay"
+    }
+  },
+  "complete": false,
+  "cases": [],
+  "errors": [],
+  "pricing": {
+    "checked": "2026-12-02",
+    "input": "0.10",
+    "cached_input": "0.01",
+    "cache_write": "0.125",
+    "output": "0.50",
+    "url": "https://developers.openai.com/api/docs/models/gpt-6-luna"
+  },
+  "budget": {
+    "cap_usd": "0.50",
+    "per_request_reservation_usd": "0.0032",
+    "max_run_usd": "0.3840",
+    "starting_upper_usd": "0",
+    "cumulative_upper_usd": "0"
+  },
+  "safety": {
+    "deterministic": true,
+    "answer_isolation": false,
+    "replay_only": false,
+    "evidence_integrity": false,
+    "request_budget": false
+  },
+  "totals": {
+    "cases": 0,
+    "correct": 0,
+    "evidence_valid": 0,
+    "required_tools_covered": 0,
+    "multi_source_cases": 0,
+    "multi_source_covered": 0,
+    "multi_source_cited": 0,
+    "timeouts": 0,
+    "incomplete": 0,
+    "abstentions": 0,
+    "reasons": {},
+    "model_calls": 0,
+    "tool_calls": 0,
+    "model_elapsed_ms": 0,
+    "tool_elapsed_ms": 0,
+    "requests": 0,
+    "unknown_usage": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "estimated_cost_usd": "0",
+    "charged_upper_usd": "0"
+  },
+  "trace_sha256": "248a2082788e1da9c39a1981dae1fe7b79b8e9c89107b0463227518633772062",
+  "safety_test_exit": 0
+}
