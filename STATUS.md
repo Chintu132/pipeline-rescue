@@ -10,7 +10,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 | PR02 — Airflow sandbox and 20 scenarios | `feat/pr-airflow-scenarios` | Done | Y | Captured all 20 live Airflow cases and verified replay, role isolation, and PR01 regressions. |
 | PR03 — Adapters and MCP tools | `feat/pr-mcp-tools` | Done | Y | Six tools verified over stdio against all 20 cases. Earlier regression tests passed. |
 | PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Done | Y | Both live OpenAI cases, stored traces, and regression suites verified. |
-| PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Not started | N | Pending preceding task / release authorization |
+| PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Done | Y | Approval, isolation, live retry, PostgreSQL audit and regressions verified. |
 | PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Not started | N | Pending preceding task / release authorization |
 | PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Not started | N | Pending preceding task / release authorization |
 | PR08 — Release documentation and verified deployment handoff | `feat/pr-release-docs` | Not started | N | Pending preceding task / release authorization |
@@ -2988,7 +2988,116 @@ No output.
 
 ### PR05
 
-Not run. No test output.
+Verified Y. Tested implementation commit `f6912c9313e38e07b2b4ea4749ab1edf9bb3919b` on `feat/pr-safe-recovery`.
+
+PR04 was approved and merged into local `main` at `d6d0039e1c9c679100e2e5e3a91aa80d80781274`. Its tested implementation was `a0cad383294b032784b1b3e790b0d12d6e7851be`. PR05 started from that local main.
+
+#### Files changed
+
+- `app/actions.py`, `app/main.py`, `app/schemas.py` and `app/incidents.py` add the recovery routes and bind proposals to the server-recorded incident mode and task.
+- `adapters/airflow.py` and `adapters/replay.py` implement the local retry and isolated simulation.
+- `tests/test_actions.py` and `tests/test_recovery_live.py` cover approval, failure handling and the disposable Airflow run.
+- `STATUS.md` records verification. The existing PostgreSQL schema supports the audit and claim.
+
+#### Acceptance results
+
+| Check | Result |
+| --- | --- |
+| Pending proposals, exact proposal approval and rejection | Passed. The HTTP tests exercised the existing session and real MCP proposal flow with a scripted model. Rejection recorded one event and made zero recovery calls. |
+| Access and scope | Passed. Tests blocked missing or foreign sessions, changes to the incident mode and task, unsupported actions, out-of-scope targets, mapped tasks and changed state or attempt. |
+| Concurrent approvals | Passed. PostgreSQL serialized claims for the same proposal or live target across sessions. A duplicate returned HTTP 409 and the executor received one submission. |
+| Airflow failure and ambiguity | Passed. Tests distinguished refusal, stale state and ambiguous submission. API timeouts and errors resulted in at most one clear request. Reconciliation read Airflow state and did not resend the request. |
+| Replay isolation | Passed. Simulation used the session's recorded evidence and did not create a live Airflow connection. |
+| Live execution and audit | Passed. Airflow 3.3.2 accepted one exact clear of a failed unmapped task using its v2 REST API. The later live check reported a failed retry. A control run stayed at attempt 1. Direct PostgreSQL reads confirmed the audit. |
+| Prior work | Passed. The regression group included the PR03 live MCP tests. The PR02 live check matched all twenty recorded scenarios and tested database role isolation. Git found no changes under `airflow/dags`, `scenarios` or `eval`. |
+
+#### Commands and output
+
+The tests used Docker PostgreSQL. The PR05 live test used a separate Compose project on loopback port 18085 with fresh Airflow metadata. PR01 through PR04 regressions used the existing Compose project on port 8080 with `PR03_LIVE=1`. The OpenAI key was disabled for these processes and no OpenAI calls were sent.
+
+The first test launch from the restricted shell could not reach localhost PostgreSQL. The recorded live command exited 1 with Windows error 10013, Permission denied. The final runs below used approved loopback access.
+
+- At `2026-12-02T00:30:24.5762393-05:00`. Exit code `0`.
+
+```powershell
+python -m pytest -q tests/test_actions.py
+```
+
+```text
+.......................                                                  [100%]
+23 passed in 35.58s
+```
+
+- At `2026-12-02T00:30:31.4104838-05:00`. Exit code `0`.
+
+```powershell
+python -m pytest -q tests/test_recovery_live.py -m airflow_live
+```
+
+```text
+.                                                                        [100%]
+1 passed in 66.96s (0:01:06)
+```
+
+- At `2026-12-02T00:32:46.0155645-05:00`. Exit code `0`.
+
+```powershell
+python -m pytest -q tests/test_foundation.py tests/test_scenarios.py tests/test_adapters.py tests/test_mcp.py tests/test_agent.py tests/test_incidents.py
+```
+
+```text
+.........................................                                [100%]
+41 passed in 85.33s (0:01:25)
+```
+
+- At `2026-12-02T00:34:14.1165182-05:00`. Exit code `0`.
+
+```powershell
+python -m pytest -q tests/test_airflow_live.py -m airflow_live
+```
+
+```text
+..                                                                       [100%]
+2 passed in 5.79s
+```
+
+- At `2026-12-02T00:34:21.6926400-05:00`. Exit code `0`.
+
+```powershell
+git diff --exit-code main..HEAD -- airflow/dags scenarios eval
+```
+
+No output.
+
+- At `2026-12-02T00:34:27.6485649-05:00`. Exit code `0`.
+
+```powershell
+docker ps --filter name=pipeline-rescue --format '{{.Names}} {{.Status}}'
+```
+
+No output.
+
+#### Disposable retry and PostgreSQL audit
+
+For DAG `rescue_case_01`, run `pr02_trial_b733f184e497`, task `ingest_batch`, attempt 1 failed. Approval returned `submitted`. The duplicate request returned HTTP 409. Airflow ran attempt 2 and both attempts reported the same scripted source failure.
+
+```text
+psycopg.errors.UndefinedColumn: SQLSTATE 42703: column "unit_price_cents" does not exist at character 28
+```
+
+Control run `pr05_control_3802e0d152a4` remained failed at attempt 1. The audit rows were read from PostgreSQL before the temporary test schema was cleaned up.
+
+| Proposal | Recorded audit events |
+| --- | --- |
+| `5b2d6981-3061-434e-86ee-76058fa41bc8` | `rejected` |
+| `81c56acc-7a75-41c6-a902-67054d3f2d12` | `approved`, `claimed`, `submitted`, `failed` at observed attempt 2 |
+
+#### Known limitations
+
+- The pinned Airflow API checks failure state at clear time. It has no atomic compare-and-clear for the attempt number. Pipeline Rescue reads the exact attempt immediately before the clear and coordinates its own approval requests in PostgreSQL. Direct operator actions on the sandbox can race that check.
+- The live retry requires a designated disposable run. The acceptance run kept the scripted failure condition, so the actual retry failed. Deterministic tests covered an observed successful outcome.
+- Proposals stored before PR05 lack the server-recorded mode. Start a new diagnosis to approve recovery for a legacy incident. Reconciliation is an explicit read of the current Airflow task. If the outcome is still unknown, the claim blocks another submission.
+
 
 ### PR06
 
