@@ -4425,6 +4425,20 @@ Latest live model performance: accuracy 19/20 (pass, floor 17/20); required mult
 The original gate for v2 attempt 02 failed. This decision is evidence reuse under Option D.
 ```
 
+### CP3 pre-push verification
+
+The clean B1 candidate was `d8fa06e413b5269dc15151b0ab07441329eb2c79`. B1 points the old root deployment plan to `docs/deployment.md` and documents Render proxy and Neon TLS settings. The model-path fingerprint, approved baseline, frozen data and historical reports stayed unchanged. The owner approved skipping B2.
+
+| Check | Started December 3, 2026 (Eastern) | Exit | Result |
+|---|---|---|---|
+| `python -m pytest -q tests/test_release.py` | 15:39:40 | 0 | `6 passed, 3 skipped in 8.10s`. Two screenshot checks and the hosted smoke test were opt-in. |
+| `git rev-list --all` and a credential-pattern `git grep -I -E` over history | 15:39:53 | 0 | 52 commits scanned. The reviewed fake test key accounted for all 87 matches. The local .env and private interview materials were outside Git. Workflow triggers were `pull_request` and `workflow_dispatch`. |
+| `python -m pytest -q` | 15:40:18 | 0 | `145 passed, 7 skipped in 178.20s (0:02:58)`. Four live Airflow tests, two screenshot checks and the hosted smoke test were opt-in. |
+| GitHub repository metadata, `git ls-remote` and Actions run count | 15:41:03 | 0 | The owner-created [GitHub repository](https://github.com/Chintu132/pipeline-rescue) was public, with default branch `main`, zero refs and zero workflow runs. |
+| `python -m eval.gate` | 15:43:17 | 1 | `Evaluation gate failed. Stale revision: path needs review: DEPLOYMENT.md.` This reproduced the earlier B1 failure. |
+
+The gate's documentation allowlist does not recognize the root `DEPLOYMENT.md` file changed by B1. Approval for an exact-path correction and regression test is pending. Publication is paused. Render and Neon have not been provisioned. There is no hosted verification evidence or hosting charge. This step made zero paid model calls.
+
 ## Live evaluation and deployment evidence
 
 The v1 attempts remain archived. The authorized v2 acceptance and supplementary holdout evidence is reported separately above. The owner approved v2 after Claude issued GO. The independently reviewed historical reports are preserved. Option D reuse evidence and review status are recorded above. Deployment remains pending.
