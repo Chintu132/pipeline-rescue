@@ -11,7 +11,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 | PR03 — Adapters and MCP tools | `feat/pr-mcp-tools` | Done | Y | Six tools verified over stdio against all 20 cases. Earlier regression tests passed. |
 | PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Done | Y | Both live OpenAI cases, stored traces, and regression suites verified. |
 | PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Done | Y | Approval, isolation, live retry, PostgreSQL audit and regressions verified. |
-| PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Blocked | N | Attempt 03 scored 16/20 on dataset v1. Local gate failed. CP2 remains REVISE. On 2026-12-03 the owner approved a controlled dataset v2 for intake cases 03/04/13/20 and the case 05 prompt fix. Phase A is complete and awaiting independent rubric review. No paid run is authorized. |
+| PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Blocked | N | Attempt 03 scored 16/20 on dataset v1. Local gate failed. CP2 remains REVISE. On 2026-12-03 the owner approved a controlled dataset v2 for intake cases 03/04/13/20 and the case 05 prompt fix. Phase B is implemented and deterministically verified. Claude's independent Phase B review is pending. No paid run is authorized. |
 | PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Not started | N | Pending preceding task / release authorization |
 | PR08 — Release documentation and verified deployment handoff | `feat/pr-release-docs` | Not started | N | Pending preceding task / release authorization |
 
@@ -3754,6 +3754,238 @@ Paired rows distinguish the intended fixture labels. Production interpretation r
 
 Phase A stops at independent review. The candidate rubric preserves two-tool ambiguity in the controlled matrix. Case 20's proposed zero decoded records do not demonstrate that only part of the data records arrived. Case 13 also depends on the completeness of the opened extract and the ledger observation. Claude must review those assumptions before Phase B. PR06 stays blocked on the previous v1 result of 16/20 and 5/6 citations. Phase B and any further paid run require their separate approvals.
 
+#### CP2 Phase B implementation and verification, 2026-12-03
+
+Tested implementation and frozen captures commit `436d2d5c65e0823b6f719f9416c8da85dc46edb9` on `feat/pr-eval-gate`. Claude issued a conditional GO for Phase B in [the Phase A review](review/CP2-phaseA-review.md). The owner approved A1 through A5 and authorized Phase B. PR06 remains blocked pending independent review and a later, separately authorized live evaluation.
+
+- Replaced the four-row matrix criterion with per-case source and history alternatives. The tests prove each set has at least two taxonomy labels and the pair leaves the existing label. For positive partial counts, the rubric distinguishes operational lateness from the whole-object `late_file` label, which is inconsistent with records already decoded at the cutoff.
+- v2 adds reader counts 0, 0, 0 and 58 to cases 03, 04, 13 and 20. The holdout uses the eight reviewed rows, including 71 and 152 in its two partial cases. One opaque ID was changed before freezing because its suffix was present in the reference count.
+- The measured intake source snapshots were logged by the actual sandbox trial tasks and read through Airflow's local API. Every v2 observation equals v1 after removing the added counter and restoring the four affected derived run IDs. The v1 MCP source response now includes `records_read: null` and its prior fields are unchanged.
+- `PIPELINE_RESCUE_DATASET` defaults to v1. MCP forwards the explicit selector and accepts only bundled evidence and catalog paths. The evaluator requires `--dataset`. The acceptance gate rejects holdout and unversioned historical reports, and it checks both version and hash for any baseline. The original reports remain available as historical evidence.
+
+| Dataset | Cases | SHA-256 |
+| --- | --- | --- |
+| v1 | 20 | `ecb4790028ca2e325947467c47ead94fdfefbcf8868a7872cfbc2881db2bed45` |
+| v2 | 20 | `29d517cd6145ec2652e4bdce675ca83a4e5629ea40914ce0d0eb5a23f5a52423` |
+| holdout | 8 | `2e9775a6801630a6d5574ebdb5138acc4a029519d108796af49d175c9c07b4f4` |
+
+The manifest also records the SHA-256 of each committed input. No model calls were made, and the $0.50 cap and the existing ledger are unchanged.
+
+Changed paths in the tested implementation and capture commit.
+
+```text
+M	.github/workflows/pipeline-rescue.yml
+M	adapters/airflow.py
+M	adapters/replay.py
+M	airflow/dags/sandbox.py
+M	app/mcp_client.py
+M	app/mcp_server.py
+M	app/tool_contracts.py
+M	compose.airflow.yml
+A	eval/datasets.json
+M	eval/gate.py
+M	eval/holdout/DESIGN.md
+A	eval/holdout/cases.json
+A	eval/holdout/labels.json
+M	eval/run.py
+M	eval/score.py
+M	pyproject.toml
+M	review/CP2-intake-rubric.md
+A	review/CP2-phaseA-review.md
+M	scenarios/capture.py
+A	scenarios/datasets/holdout/evidence.json
+A	scenarios/datasets/holdout/fixtures/catalog.json
+A	scenarios/datasets/v2/evidence.json
+A	scenarios/datasets/v2/fixtures/catalog.json
+A	scenarios/selection.py
+M	tests/test_adapters.py
+M	tests/test_agent.py
+M	tests/test_airflow_live.py
+M	tests/test_eval.py
+M	tests/test_mcp.py
+M	tests/test_scenarios.py
+```
+
+The local captures used fixture directories under `scenarios/datasets/<version>/fixtures` with `PIPELINE_RESCUE_FIXTURE_DIR`. The v1, v2, holdout and disposable recovery stacks were checked separately. OpenAI credentials were disabled during testing.
+
+- Airflow v2 capture. `2026-12-03T11:59:44.4516863-05:00`. Exit `0`.
+
+```powershell
+python -m scenarios.capture --all
+```
+
+```text
+Verified 20 successful reference runs.
+Verified 20 failed trial runs.
+Captured task logs, states, history, DAGs and source metadata for 20 cases.
+```
+
+- Initial holdout capture. `2026-12-03T12:00:57.0689288-05:00`. Exit `0`.
+
+```powershell
+python -m scenarios.capture --all
+```
+
+```text
+Verified 8 successful reference runs.
+Verified 8 failed trial runs.
+Captured task logs, states, history, DAGs and source metadata for 8 cases.
+```
+
+- Final holdout capture after replacing the coincident ID. `2026-12-03T12:04:05.0438924-05:00`. Exit `0`.
+
+```powershell
+python -m scenarios.capture --all
+```
+
+```text
+Verified 8 successful reference runs.
+Verified 8 failed trial runs.
+Captured task logs, states, history, DAGs and source metadata for 8 cases.
+```
+
+- Deterministic, database, adapter, MCP and evaluation regressions. `2026-12-03T12:07:49.8690618-05:00`. Exit `0`.
+
+```powershell
+python -m pytest -q tests/test_foundation.py tests/test_scenarios.py tests/test_adapters.py tests/test_mcp.py tests/test_agent.py tests/test_incidents.py tests/test_actions.py tests/test_eval.py
+```
+
+```text
+........................................................................ [ 64%]
+.......................................                                  [100%]
+111 passed in 241.20s (0:04:01)
+```
+
+- Airflow v1 readback and role isolation. `2026-12-03T12:11:56.6601396-05:00`. Exit `0`.
+
+```powershell
+python -m pytest -q tests/test_airflow_live.py -m airflow_live
+```
+
+```text
+..                                                                       [100%]
+2 passed in 6.08s
+```
+
+- Airflow v2 readback and role isolation. `2026-12-03T12:12:49.0531488-05:00`. Exit `0`.
+
+```powershell
+python -m pytest -q tests/test_airflow_live.py -m airflow_live
+```
+
+```text
+..                                                                       [100%]
+2 passed in 6.50s
+```
+
+- v2 live and replay MCP parity and read-only proposal checks. `2026-12-03T12:12:57.3862975-05:00`. Exit `0`.
+
+```powershell
+python -m pytest -q tests/test_mcp.py::test_live_and_replay_stdio_match_for_selected_cases_and_proposals_leave_state_unchanged
+```
+
+```text
+.                                                                        [100%]
+1 passed in 26.80s
+```
+
+- Airflow holdout readback and role isolation. `2026-12-03T12:14:05.2589872-05:00`. Exit `0`.
+
+```powershell
+python -m pytest -q tests/test_airflow_live.py -m airflow_live
+```
+
+```text
+..                                                                       [100%]
+2 passed in 5.34s
+```
+
+- Holdout live and replay MCP parity and read-only proposal checks. `2026-12-03T12:14:12.8832329-05:00`. Exit `0`.
+
+```powershell
+python -m pytest -q tests/test_mcp.py::test_live_and_replay_stdio_match_for_selected_cases_and_proposals_leave_state_unchanged
+```
+
+```text
+.                                                                        [100%]
+1 passed in 15.72s
+```
+
+- Disposable Airflow approved retry regression. `2026-12-03T12:15:44.0178192-05:00`. Exit `0`.
+
+```powershell
+python -m pytest -q tests/test_recovery_live.py -m airflow_live
+```
+
+```text
+.                                                                        [100%]
+1 passed in 18.33s
+```
+
+- Local workflow lint. `2026-12-03T12:06:44.6844301-05:00`. Exit `0`.
+
+```powershell
+& ../../work/actionlint/actionlint.exe .github/workflows/pipeline-rescue.yml
+```
+
+No output.
+
+- Archived unversioned report rejection. `2026-12-03T12:13:03.5944022-05:00`. Exit `1`.
+
+```powershell
+python -m eval.gate --report eval/reports/attempt-03/local.json --revision 6d45baaec59b34114337376de0f0e7a4b7d9e352
+```
+
+```text
+Evaluation gate failed. The acceptance gate requires a v1 or v2 report. Holdout reports are excluded.
+```
+
+- Frozen dataset, history, prompt and model diff. `2026-12-03T12:06:45.8680410-05:00`. Exit `0`.
+
+```powershell
+git diff --exit-code 18af177..HEAD -- eval/cases.json eval/labels.json scenarios/evidence.json scenarios/fixtures/catalog.json eval/reports app/model_client.py app/agent.py
+```
+
+No output.
+
+- Committed manifest and suite checks. `2026-12-03T12:06:46.0369423-05:00`. Exit `0`.
+
+```powershell
+python -c "from eval.score import dataset,digest,suite; from scenarios.selection import VERSIONS; print(*[(v,digest(dataset('HEAD',v)),len(suite(dataset('HEAD',v),v)[0])) for v in VERSIONS], sep=chr(10))"
+```
+
+```text
+('v1', 'ecb4790028ca2e325947467c47ead94fdfefbcf8868a7872cfbc2881db2bed45', 20)
+('v2', '29d517cd6145ec2652e4bdce675ca83a4e5629ea40914ce0d0eb5a23f5a52423', 20)
+('holdout', '2e9775a6801630a6d5574ebdb5138acc4a029519d108796af49d175c9c07b4f4', 8)
+```
+
+- Freeze the final manifest and record changed run identities. `2026-12-03T12:05:56.4500325-05:00`. Exit `0`.
+
+```powershell
+python -c "import runpy; runpy.run_path('../../work/cp2b-manifest.py',run_name='__main__')"
+```
+
+```text
+v1 ecb4790028ca2e325947467c47ead94fdfefbcf8868a7872cfbc2881db2bed45
+v2 29d517cd6145ec2652e4bdce675ca83a4e5629ea40914ce0d0eb5a23f5a52423
+holdout 2e9775a6801630a6d5574ebdb5138acc4a029519d108796af49d175c9c07b4f4
+case_03 pr02_reference_f6538d21b6af pr02_reference_13b1e62f6ed6 pr02_trial_f6538d21b6af pr02_trial_13b1e62f6ed6
+case_04 pr02_reference_2e135df7fa28 pr02_reference_b8211010033b pr02_trial_2e135df7fa28 pr02_trial_b8211010033b
+case_13 pr02_reference_4c5481402577 pr02_reference_567013a53729 pr02_trial_4c5481402577 pr02_trial_567013a53729
+case_20 pr02_reference_46b42585e6d2 pr02_reference_8529490d4f88 pr02_trial_46b42585e6d2 pr02_trial_8529490d4f88
+```
+
+- Local containers remaining after verification. `2026-12-03T12:16:08.1975719-05:00`. Exit `0`.
+
+```powershell
+docker ps --filter name=pipeline-rescue --format '{{.Names}} {{.Status}}'
+```
+
+No output.
+
+The review package preserves the raw logs. Claude's independent Phase B decision is pending. The evidence is synthetic and assumes suitable ledger observation coverage. The supplementary holdout shares the rubric and is outside acceptance. Hosted CI, a v2 live score, a live holdout score and any baseline remain unverified.
+
 ### PR07
 
 Not run. No test output.
@@ -3764,6 +3996,6 @@ Not run. No test output.
 
 ## Live evaluation and deployment evidence
 
-Pipeline Rescue ran three recorded replay attempts on dataset v1 (SHA-256 `ecb47900…bed45`). Attempt 02 scored 15/20 and attempt 03 scored 16/20. The local gate failed. CP2 remains REVISE. Dataset v2 is approved for development and has no results yet. Report v1 and v2 results separately. Baseline approval and deployment remain pending.
+Pipeline Rescue ran three recorded replay attempts on dataset v1 (SHA-256 `ecb47900…bed45`). Attempt 02 scored 15/20 and attempt 03 scored 16/20. The local gate failed. CP2 remains REVISE. Dataset v2 and the supplementary holdout are captured and frozen. They have no paid evaluation results. Report v1 and v2 results separately. Baseline approval and deployment remain pending.
 
 Record actual reports, model/config, commit SHA, pass counts, misses, usage, costs, verified URL and reviewer decision here when available.
