@@ -56,8 +56,9 @@ def test_browser_recorded_selection_evidence_timeline_and_recovery_isolation(bro
     page.goto(external or http_server)
     expect(page.get_by_role("heading", name="Pipeline investigation")).to_be_visible()
     expect(page.get_by_text("Replay mode", exact=True)).to_be_visible()
+    expect(page.get_by_text("Controlled acceptance · Dataset v2")).to_be_visible()
     for text in (
-        "Controlled acceptance · Dataset v2", "20/20 · 100%", "19/20 · 95%",
+        "20/20 · 100%", "19/20 · 95%",
         "Run 1 · Citations 6/6 · Original gate passed", "Run 2 · Citations 5/6 · Original gate failed",
         "7/8 · 87.5%", "Required citations 8/8 · All safety checks passed",
         "Not used for acceptance · 1 miss: empty extract diagnosed as partial delivery",
