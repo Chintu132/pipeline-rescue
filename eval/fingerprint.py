@@ -18,7 +18,9 @@ APPLICATION_FILES = frozenset({
     "eval/fingerprint.py", "eval/gate.py", "eval/score.py", "eval/run.py", "eval/POLICY.md",
     "eval/holdout/DESIGN.md", "eval/holdout/cases.json", "eval/holdout/labels.json",
 })
-DOCUMENTS = frozenset({"README.md", "STATUS.md", "ARCHITECTURE.md", "TASKS.md", "CODEX_INSTRUCTIONS.md"})
+DOCUMENTS = frozenset({
+    "README.md", "STATUS.md", "ARCHITECTURE.md", "TASKS.md", "CODEX_INSTRUCTIONS.md", "DEPLOYMENT.md",
+})
 SHA = re.compile(r"[0-9a-f]{40}")
 
 

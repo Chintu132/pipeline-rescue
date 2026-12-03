@@ -489,6 +489,7 @@ def test_fingerprint_classifies_committed_changes_and_reuses_existing_evidence(t
     assert check_report(report, traces, tested)["correct"] == 20
 
     for path, content in (
+        ("DEPLOYMENT.md", b"# Recorded deployment guide\n"),
         ("web/assets/demo.css", b"body { color: navy; }\n"),
         ("sql/006_test_counter.sql", b"CREATE TABLE ui_only_counter (visits integer NOT NULL);\n"),
     ):
@@ -512,7 +513,10 @@ def test_fingerprint_classifies_committed_changes_and_reuses_existing_evidence(t
         with pytest.raises(GateFailure, match="Stale revision"):
             check_report(report, traces, reviewed)
 
-    for path in ("airflow/dags/unreviewed.py", "sitecustomize.py", "web/unknown_bootstrap.py"):
+    for path in (
+        "airflow/dags/unreviewed.py", "sitecustomize.py", "web/unknown_bootstrap.py",
+        "unknown/DEPLOYMENT.md", "docs/assets/unapproved.png",
+    ):
         git("switch", "--detach", tested)
         write(path, b"# Unclassified runtime change\n")
         reviewed = commit()
