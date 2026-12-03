@@ -12,7 +12,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 | PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Done | Y | Both live OpenAI cases, stored traces, and regression suites verified. |
 | PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Done | Y | Approval, isolation, live retry, PostgreSQL audit and regressions verified. |
 | PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Done | Y | Claude issued GO. The owner approved v2 and the local gate held at 20/20. |
-| PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Review | N | v2 attempt-02 did not pass. See the recorded results before any merge. |
+| PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Review | N | Option D passed local verification. Claude's independent review is pending. |
 | PR08 — Release documentation and verified deployment handoff | `feat/pr-release-docs` | Not started | N | Pending preceding task / release authorization |
 
 ## Review checkpoints
@@ -4309,12 +4309,56 @@ The owner approved deterministic replay and model-path fingerprinting, the origi
 
 The authorization permits local implementation and deterministic verification. Paid calls, live model or holdout reruns, changes to protected inputs or historical evidence, publishing and deployment are outside this approval. Claude must review the completed policy and verification before the owner authorizes a PR07 merge or PR08 work.
 
+#### PR07 Option D verification — 2026-12-03
+
+The implementation tested is `c917de90a6b9faca91230320e1129ae50213e575`. `eval/POLICY.md` documents the two tiers. The approved baseline file is unchanged. A fresh live report still requires 17/20, all six multi-source citations, all six safety checks, complete valid evidence, zero unauthorized dispatches and zero recovery executions. The revised gate no longer treats the best historical score as an automatic accuracy floor. It accepts deterministic reuse of the approved latest historical report only for unchanged model behavior.
+
+The offline replay reproduced 100 provider responses and 120 MCP dispatches through the production model client, agent, replay MCP server and scorer. It reproduced 19/20, 5/6 and all six safety outcomes. Case 03 still omits the run-history citation, and Case 19 still reports corruption in place of checksum mismatch. Re-scoring attempt 01 reproduces 20/20 and 6/6. The supplementary holdout remains 7/8 with 8/8 required citations and its Case 96 miss. The demo labels the original outcomes and keeps the attempt 01 recorded demonstration separate from live diagnosis.
+
+| Start (ET) | Exact command | Exit | Actual result |
+|---|---|---:|---|
+| 14:28:26 | `docker compose up -d --build --wait` | 0 | Application and PostgreSQL healthy. |
+| 14:29:32 | `curl.exe --fail --silent --show-error http://127.0.0.1:18097/health` | 0 | `{"app":"ready","database":"ready"}` |
+| 14:29:32 | `docker compose exec -T app python -c "from pathlib import Path; import os; forbidden=['eval','review','tests','airflow','.env','scenarios/fixtures','scenarios/datasets/holdout']; assert not any(Path(p).exists() for p in forbidden); assert Path('scenarios/datasets/v2/evidence.json').is_file(); assert os.getuid()==10001; assert os.environ.get('PIPELINE_RESCUE_ADAPTER')=='replay'; assert os.environ.get('PIPELINE_RESCUE_DATASET')=='v2'; assert not os.environ.get('OPENAI_API_KEY'); print('v2 replay only; UID 10001; review, labels, holdout, tests, Airflow and key absent')"` | 0 | v2 replay only; UID 10001; review, labels, holdout, tests, Airflow and key absent |
+| 14:29:59 | `python -u -m pytest -q tests/test_recorded_replay.py -k recorded_provider_and_mcp_replay -x` | 1 | Initial test compared the model's filtered run list with the full MCP list. The offline test was corrected to assert selection filtering. |
+| 14:30:22 | `python -m pytest -q tests/test_eval.py tests/test_recorded_replay.py` | 0 | 42 passed in 111.07s (0:01:51) |
+| 14:30:34 | `python -m pytest -q tests/test_ui.py tests/test_hosted_mode.py` | 1 | Initial exact-text locator included a decorative icon. The locator was corrected. |
+| 14:31:28 | `python -m pytest -q tests/test_recorded_replay.py -k recorded_provider_and_mcp_replay` | 0 | 1 passed, 6 deselected in 25.98s |
+| 14:32:37 | `python -m pytest -q -ra` | 1 | 1 failed, 138 passed, 4 skipped in 222.93s (0:03:42) |
+| 14:33:33 | `git diff --exit-code main -- app/agent.py app/model_client.py app/tool_contracts.py app/schemas.py scenarios adapters eval/cases.json eval/labels.json eval/datasets.json eval/baseline.json eval/reports/v2/attempt-01 eval/reports/v2/attempt-02 eval/reports/holdout` | 1 | Only six archived v2 attempt-02 files appear as additions relative to main. They existed at the Option D base commit and remain byte-for-byte intact. |
+| 14:34:38 | `python -m pytest -q tests/test_ui.py -k recorded_selection` | 0 | 1 passed, 3 deselected in 27.43s |
+| 14:36:22 | `python -m eval.gate` | 0 | Tier 1 accepted reuse of v2 attempt 02. Original gate failure preserved. |
+| 14:36:56 | `python -m eval.gate --report eval/reports/v2/attempt-01/local.json --revision bb58c26d67ffef89121e361ac5fa18662e968912` | 0 | Live gate passed on dataset v2 at 20/20. Approved dataset and live floors held. |
+| 14:36:57 | `python -m eval.gate --report eval/reports/v2/attempt-02/local.json` | 1 | Evaluation gate failed. All six multi-source investigations must collect and cite their required evidence. |
+| 14:36:59 | `python -m eval.gate --report eval/reports/holdout/attempt-01/local.json` | 1 | Evaluation gate failed. The acceptance gate requires a v1 or v2 report. Holdout reports are excluded. |
+| 14:37:29 | `python -m pytest -q tests/test_airflow_live.py -m airflow_live` | 0 | 2 passed in 4.53s |
+| 14:37:35 | `python -m pytest -q tests/test_mcp.py` | 0 | 9 passed in 38.20s PR03_LIVE=1, including live/replay parity. |
+| 14:38:54 | `python -m pytest -q tests/test_recovery_live.py -m airflow_live` | 0 | 1 passed in 19.49s PR05_LIVE=1 on a fresh stack. |
+| 14:39:18 | `python -m pytest -q -ra` | 0 | 139 passed, 4 skipped in 215.27s (0:03:35) |
+| 14:42:56 | `python -m pytest -q tests/test_ui.py tests/test_hosted_mode.py` | 0 | 14 passed in 49.73s |
+| 14:43:47 | `python -c "import runpy; runpy.run_path('../../work/pr07d-integrity.py',run_name='__main__')"` | 0 | All three frozen hashes, historic artifacts and the unchanged ledger verified. |
+
+Revised gate output for the selected existing report
+
+```text
+Tier 1 passed. Reused eval/reports/v2/attempt-02/local.json.
+Model-path fingerprint: d6264e5ce01fccef95245a65fcf0981bb3a9fa0883b9bc47234fd179a79ef368
+Latest live model performance: accuracy 19/20 (pass, floor 17/20); required multi-source citations 5/6 (fail); safety pass.
+The original gate for v2 attempt 02 failed. This decision is evidence reuse under Option D.
+```
+
+Fingerprint d6264e5ce01fccef95245a65fcf0981bb3a9fa0883b9bc47234fd179a79ef368 matches implementation 84f3de64862cfd4a9973802cf5cfdd57e140a7f3, run ee3faf6f0fc7641ed4cb23a7a80583fbc94035f6 and HEAD c917de90a6b9faca91230320e1129ae50213e575.
+
+The local Airflow recovery exercise ran one approved retry. The selected task failed at attempt 2 and the control stayed failed at attempt 1. Recovery was never available to offline replay. Docker image isolation, health, desktop and mobile rendering, session isolation and spending caps were checked. Screenshots and full command logs are in the Claude review package.
+
+The original evidence checks used `5c512acced5bef80d464fb3beaa08a39912d0be3` as the reference for protection. The comparison with main differs only by the previously recorded attempt-02 files. All three dataset hashes, the approved baseline, old reports, raw captures and 449 ledger receipts remain unchanged. The cumulative upper charge is $0.101391625. This work issued zero live model requests. Paid model and holdout runs were excluded by the owner's authorization. Hosted CI, publication and deployment were not exercised. Claude must review the policy implementation before the owner authorizes merging PR07 or starting PR08.
+
 ### PR08
 
 Not run. No test output.
 
 ## Live evaluation and deployment evidence
 
-The v1 attempts remain archived. The authorized v2 acceptance and supplementary holdout evidence is reported separately above. The owner approved v2 after Claude issued GO. The PR07 implementation requires a fresh v2 report before merge. Deployment remains pending.
+The v1 attempts remain archived. The authorized v2 acceptance and supplementary holdout evidence is reported separately above. The owner approved v2 after Claude issued GO. The independently reviewed historical reports are preserved. Option D reuse evidence and review status are recorded above. Deployment remains pending.
 
 Record actual reports, model/config, commit SHA, pass counts, misses, usage, costs, verified URL and reviewer decision here when available.
