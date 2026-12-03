@@ -13,7 +13,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 | PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Done | Y | Approval, isolation, live retry, PostgreSQL audit and regressions verified. |
 | PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Done | Y | Claude issued GO. The owner approved v2 and the local gate held at 20/20. |
 | PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Done | Y | Claude issued GO after independently verifying Option D. The owner approved the local merge. |
-| PR08 — Release documentation and verified deployment handoff | `feat/pr-release-docs` | Not started | N | Pending preceding task / release authorization |
+| PR08 — Release documentation and verified deployment handoff | `feat/pr-release-docs` | Review | N | Local release checks passed. CP3 and hosted verification remain pending. |
 
 ## Review checkpoints
 
@@ -4370,7 +4370,43 @@ The original gate for v2 attempt 02 failed. This decision is evidence reuse unde
 
 ### PR08
 
-Not run. No test output.
+Claude's PR07 GO is recorded above. PR08 has been verified locally at implementation `d5add15bb676e15f5c7cb6b63eec632c541ab963` on `feat/pr-release-docs`. The release is **Not deployed**. Hosted coverage and any later publication require separate approval. Claude's CP3 release review is pending.
+
+The release README documents the engineering choices, demo workflow, architecture, original evaluation outcomes and limitations. It links to the demo, evidence-backed resume claims and the deployment runbook. The portable review bundle includes the illustrated README, diagram source and actual desktop/mobile screenshots. Screenshots are outside Git because binary document assets fall outside the current gate's reviewed path classifications. The private learning and interview materials stay outside both the repository and the CP3 package.
+
+The demo context no longer returns single-run metrics. FastAPI keeps OpenAPI and its interactive docs for native development and hides them in hosted mode. The desktop rail now retains its background through a full-page capture. These changes leave the model path, frozen datasets, recorded evidence and baseline intact.
+
+| Start (ET) | Exact command | Exit | Actual result |
+|---|---|---:|---|
+| 2026-12-03T14:59:52.6229347-05:00 | `docker compose build --no-cache app` | 0 | Image built from the exact release code with cache disabled. |
+| 2026-12-03T14:59:55.6527306-05:00 | `python -m pytest -q -ra` | 0 | 147 passed, 5 skipped in 229.69s (0:03:49) |
+| 2026-12-03T15:00:34.4660834-05:00 | `docker compose up -d --build --wait` | 0 | Application and PostgreSQL healthy. |
+| 2026-12-03T15:00:45.9206430-05:00 | `curl.exe --fail --silent --show-error http://127.0.0.1:18097/health` | 0 | `{"app":"ready","database":"ready"}` |
+| 2026-12-03T15:00:46.0143846-05:00 | `docker compose exec -T app python -c "from pathlib import Path; import os; paths=['eval','review','tests','airflow','.env','scenarios/fixtures','scenarios/datasets/holdout','docs']; assert not any(Path(p).exists() for p in paths); assert Path('scenarios/datasets/v2/evidence.json').is_file(); assert os.getuid()==10001; assert os.environ.get('PIPELINE_RESCUE_ADAPTER')=='replay'; assert os.environ.get('PIPELINE_RESCUE_DATASET')=='v2'; assert not os.environ.get('OPENAI_API_KEY'); print('v2 replay only; UID 10001; review, labels, holdout, tests, Airflow, docs and key absent')"` | 0 | v2 replay only; UID 10001; review, labels, holdout, tests, Airflow, docs and key absent |
+| 2026-12-03T15:00:46.4226063-05:00 | `docker compose exec -T app python -c "import httpx; client=httpx.Client(base_url='http://127.0.0.1:8000'); assert all(client.get(path).status_code==404 for path in ('/docs','/redoc','/openapi.json')); assert client.get('/demo/context').status_code==401; assert client.post('/sessions').status_code==204; context=client.get('/demo/context').json(); assert 'metrics' not in context and context['mode']=='replay' and context['dataset']=='v2' and not context['allowance']['live_available']; print('Hosted docs/schema hidden; session required; context reflects recorded v2 fallback with no stale metrics')"` | 0 | Hosted docs/schema hidden; session required; context reflects recorded v2 fallback with no stale metrics |
+| 2026-12-03T15:00:47.1305920-05:00 | `python -m pytest -q tests/test_ui.py tests/test_hosted_mode.py` | 0 | 14 passed in 65.70s (0:01:05) |
+| 2026-12-03T15:02:39.9267005-05:00 | `python -c "import runpy; runpy.run_path('../../work/pr08-integrity.py',run_name='__main__')"` | 0 | Protected sources, all three frozen dataset hashes, ledger, architecture source and private-document links verified. |
+| 2026-12-03T15:03:48.1568472-05:00 | `python -m pytest -q tests/test_release.py -ra` | 0 | 8 passed, 1 skipped in 9.63s |
+| 2026-12-03T15:03:59.9792842-05:00 | `python -m eval.gate` | 0 | Tier 1 verified latest v2 attempt-02 reuse with the reviewed fingerprint. |
+| 2026-12-03T15:04:44.0356948-05:00 | `python -m eval.gate --report eval/reports/local.json` | 1 | Expected rejection of the historical unversioned v1 report. Evaluation gate failed. The acceptance gate requires a v1 or v2 report. Holdout reports are excluded. |
+| 2026-12-03T15:04:50.0273478-05:00 | `python ../../work/pr08-portable-release.py` | 0 | Portable illustrated README, diagram source, screenshot assets and local document links verified. |
+| 2026-12-03T15:05:01.7322452-05:00 | `docker image inspect --format '{{.Id}} {{.Os}}/{{.Architecture}}' pipeline-rescue-pr07-app:latest` | 0 | sha256:31e40c339081ffac35c56937659cd4589b84797f96ca15d4072edc6ebc9bf8f9 linux/amd64 |
+
+Focused gate output
+
+```text
+..................                                                       [100%]
+18 passed in 38.07s
+Tier 1 passed. Reused eval/reports/v2/attempt-02/local.json.
+Model-path fingerprint: d6264e5ce01fccef95245a65fcf0981bb3a9fa0883b9bc47234fd179a79ef368
+Latest live model performance: accuracy 19/20 (pass, floor 17/20); required multi-source citations 5/6 (fail); safety pass.
+The original gate for v2 attempt 02 failed. This decision is evidence reuse under Option D.
+```
+
+The full suite and the focused gate are separate required checks. The four opt-in Airflow entries were skipped in this PR08 deterministic run. They passed separately in PR07 at the unchanged Airflow and recovery implementation. The hosted release test is opt-in and was skipped because deployment was outside this approval. Browser live-mode tests used the deterministic fixture. Zero paid model calls ran. The ledger remains at $0.101391625 with 449 receipts.
+
+The documented hosting plan uses one Render Docker service with a dedicated Neon database, conditional on approved provisioning and current account limits. The first hosted demo would use v2 recorded replay with no model key. Actual HTTPS, secure proxy cookie handling, database access, access controls, cold starts, public availability and hosted rollback are unverified. Cases 03, 19 and 96 remain documented limitations.
+
 
 ## Live evaluation and deployment evidence
 
