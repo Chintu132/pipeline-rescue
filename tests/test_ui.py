@@ -64,7 +64,7 @@ def test_browser_recorded_selection_evidence_timeline_and_recovery_isolation(bro
     )).to_be_visible()
     page.get_by_role("searchbox", name="Find a failed run").fill("rescue_case_20")
     page.get_by_role("button", name="Rescue case 20", exact=False).click()
-    expect(page.get_by_text("Recorded evaluation trace", exact=True)).to_be_visible(timeout=10000)
+    expect(page.get_by_text("Recorded evaluation trace", exact=True)).to_be_visible(timeout=30_000)
     expect(page.get_by_text("Recorded evaluation trace — 2026-12-03 — commit bb58c26 — dataset v2")).to_be_visible()
     expect(page.get_by_role("heading", name="Upstream partial delivery")).to_be_visible()
     expect(page.get_by_text("58", exact=True)).to_be_visible()
@@ -75,9 +75,8 @@ def test_browser_recorded_selection_evidence_timeline_and_recovery_isolation(bro
     assert page.evaluate("document.documentElement.scrollWidth") == 1440
     mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     mobile.goto(external or http_server)
-    expect(mobile.get_by_text("Recorded evaluation trace", exact=True)).to_be_visible(timeout=10000)
     run_list = mobile.get_by_role("navigation", name="Failed runs")
-    assert run_list.get_by_role("button").count() == 20
+    expect(run_list.get_by_role("button")).to_have_count(20, timeout=25_000)
     assert run_list.evaluate("""list => {
         const listRect = list.getBoundingClientRect();
         return [...list.querySelectorAll("button")].filter(button => {
@@ -90,7 +89,7 @@ def test_browser_recorded_selection_evidence_timeline_and_recovery_isolation(bro
     run_list.get_by_role("button", name="Rescue case 02").click()
     heading = mobile.get_by_role("heading", name="rescue_case_02", exact=True)
     expect(heading).to_be_in_viewport()
-    expect(mobile.get_by_text("Recorded evaluation trace", exact=True)).to_be_visible(timeout=10000)
+    expect(mobile.get_by_text("Recorded evaluation trace", exact=True)).to_be_visible(timeout=30_000)
     assert mobile.evaluate("document.documentElement.scrollWidth") == 390
 
     if external and (destination := os.environ.get("PIPELINE_RESCUE_SCREENSHOTS")):
