@@ -1,0 +1,12 @@
+{
+  "status": "approved",
+  "dataset_version": "v2",
+  "dataset_sha256": "29d517cd6145ec2652e4bdce675ca83a4e5629ea40914ce0d0eb5a23f5a52423",
+  "correct": 20,
+  "cases": 20,
+  "report": "eval/reports/v2/attempt-01/local.json",
+  "tested_commit": "bb58c26d67ffef89121e361ac5fa18662e968912",
+  "run_id": "6553527e-e6d7-4d44-9663-44dcea695336",
+  "approved_on": "2026-12-03",
+  "approved_by": "owner, after Claude CP2 final review"
+}
