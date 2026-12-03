@@ -4525,8 +4525,27 @@ The owner authorized creation of the dedicated Google Cloud project, linking the
 
 Expected normal portfolio cost remains approximately $0 within existing free allowances. Google project creation, billing linkage, both spending controls and Artifact Registry configuration are pending. There is no Cloud Run service, hosted URL or hosted verification yet. No paid model calls. The owner needs to accept Google's terms in the console and verify that the already-created billing account is visible to the signed-in CLI identity. Reusable deployment, budget and verification scripts are in the local Cloud Run handoff.
 
+### CP3 Cloud Run publication and hosted verification
+
+The corrected Google CLI identity could access the approved USD billing account. Accepted Google account setup allowed creation of dedicated project `portfolio-ai-lab-pr-c5a6`, display name `portfolio-ai-lab`. The approved account is linked. Service `pipeline-rescue`, revision `pipeline-rescue-00002-m54`, serves the recorded-only v2 demo in `us-central1`. [Hosted Pipeline Rescue](https://pipeline-rescue-elfvf4d5na-uc.a.run.app)
+
+The deployed image was built from the public revision `c5a6445ad2d182dd39a3a73121b9d4f335336a59`. Verified registry index `sha256:2a594d926791179cb72833377da9ee8aae76121654ba3be3b02528b79b19b332` contains the Linux amd64 digest `sha256:ac0d0a8ef14f8a0aec036fd7ffc50392f7d4424977d59a464a1dcb2cae61b181` reported by the ready Cloud Run revision. The service uses one vCPU, 512 MiB, zero minimum and one maximum instance, request-based CPU allocation, concurrency two, port 8000, and the /health startup probe. Runtime identity can read only the dedicated database secret. The environment has no OpenAI key or model budget variables.
+
+The first private revision failed PostgreSQL certificate verification and its external endpoint was disabled. A local test in the unchanged image confirmed strict certificate and hostname verification and required TLS channel binding with the installed CA bundle. The second private revision set `SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt` while keeping the same database, numbered secret, and image. Its database schema initialized successfully.
+
+| Hosted verification on December 3, 2026 | Actual result |
+|---|---|
+| Private deployment retry | Exit 0. Revision ready, 100% of traffic, unauthenticated HTTPS and HTTP blocked with Google HTTP 403. |
+| Private API and browser verification | Exit 0. HTTPS app and PostgreSQL ready (0.39 s sampled request); 20/20 archived v2 diagnoses matched exactly; separate sessions; Secure, HttpOnly and SameSite=Strict; spoofed protocol could not remove Secure; read-only replay passed in desktop and mobile Chromium. |
+| Public access and API verification | Added only the allUsers invoker binding after private checks. Exit 0. Public HTTPS health ready (0.48 s sampled request), plain HTTP redirected to HTTPS, all 20 recordings and cookie/proxy checks passed again. |
+| Public browser and hosted pytest | Exit 0. Actual desktop and mobile controls displayed diagnosis, citations, timeline and read-only proposals. `python -m pytest -q tests/test_release.py -m hosted` returned `1 passed, 8 deselected in 2.48s`. |
+| Startup logs | At 23:25:35 UTC Cloud Run launched the second revision. Database schema was ready at 23:25:37 UTC and the startup HTTP probe passed at 23:25:46 UTC, about 11 seconds after launch. This is a rollout startup measurement. |
+| Final IAM, billing and storage read-back | The public grant was Cloud Run invoker only. Monthly project alert USD 1 with 50%, 80% and 100% thresholds. Separate Cloud Run USD 1 spend cap `CONFIGURED`, with no reconciliation pending. Registry cleanup active, dry run off, last two releases retained and older matching images expired after seven days. Registry reported 75.111 MB. Neon remains Free. |
+
+The deployment uses only synthetic incidents and historical recordings. No paid model calls, application code changes, new evaluation evidence, or dataset changes. Expected hosting cost remains approximately $0 within remaining free-tier allowances. Actual Google charges have not settled. The project alert only notifies. The separate Cloud Run cap can lag and does not cover other services. The hosted verification package and operating instructions are in the local Cloud Run handoff. The public demo is ready for independent review.
+
 ## Live evaluation and deployment evidence
 
-The v1 attempts remain archived. The authorized v2 acceptance and supplementary holdout evidence is reported separately above. The owner approved v2 after Claude issued GO. The independently reviewed historical reports are preserved. Option D reuse evidence and review status are recorded above. Deployment remains pending.
+The v1 attempts remain archived. The authorized v2 acceptance and supplementary holdout evidence is reported separately above. The owner approved v2 after Claude issued GO. The independently reviewed historical reports are preserved. Option D reuse evidence, the verified recorded-only deployment, and the independent hosted review status are recorded above.
 
 Record actual reports, model/config, commit SHA, pass counts, misses, usage, costs, verified URL and reviewer decision here when available.
