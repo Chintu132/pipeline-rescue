@@ -1,6 +1,6 @@
 # STATUS — pipeline-rescue (single repository task ledger)
 
-Updated: 2026-12-02 | Owner: user / integration owner
+Updated: 2026-12-03 | Owner: user / integration owner
 
 Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amendments 3, 5, 8. The owner authorized PR01 on 2026-12-01 and later approved work through PR06. Work and test evidence are recorded below. Deployment remains pending. Historical PropIntel MVP is not proof of revised features.
 
@@ -11,7 +11,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 | PR03 — Adapters and MCP tools | `feat/pr-mcp-tools` | Done | Y | Six tools verified over stdio against all 20 cases. Earlier regression tests passed. |
 | PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Done | Y | Both live OpenAI cases, stored traces, and regression suites verified. |
 | PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Done | Y | Approval, isolation, live retry, PostgreSQL audit and regressions verified. |
-| PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Blocked | N | 15/20 in the complete live attempt. Claude Checkpoint 2 pending. |
+| PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Blocked | N | Claude REVISE. Deterministic remediation verified. Owner approval required for one new live run. |
 | PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Not started | N | Pending preceding task / release authorization |
 | PR08 — Release documentation and verified deployment handoff | `feat/pr-release-docs` | Not started | N | Pending preceding task / release authorization |
 
@@ -19,7 +19,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 
 | Project | CP1 Architecture | CP2 Local agent + eval | CP3 Release docs/demo |
 |---|---|---|---|
-| Pipeline Rescue | REVISE → amendments applied; owner authorized PR01 | Pending | Pending |
+| Pipeline Rescue | REVISE → amendments applied; owner authorized PR01 | REVISE. Remediation tested and awaiting approval for one live rerun. | Pending |
 
 The owner supplied the CP1 review from Claude on 2026-12-01. Claude reviewed the planning files before the Git repository existed, so CP1 has no reviewed commit SHA. The approved plan is now in the local repository on `main` at `51d431e595e3a4125c0e0f7cf6607bfe1655a60b`. The owner reported that the follow-up review accepted the PR01 native test evidence, database initialization, health endpoint, and workflow validation. The later container verification passed.
 
@@ -3320,6 +3320,161 @@ No output.
 - The replay suite covers a fixed synthetic dataset. OpenAI returns the public `gpt-6-luna` model identifier. The recorded snapshot identifies the tested code and configuration. Provider behavior can vary across calls.
 - The evaluation did not qualify for a baseline. Hold the release pending review of the recorded misses or gate failures.
 
+
+#### Checkpoint 2 remediation
+
+Tested implementation `6d45baaec59b34114337376de0f0e7a4b7d9e352` on `feat/pr-eval-gate`. Claude's REVISE decision is accepted. The live score remains 15/20 and PR06 remains Verified N.
+
+Added a scope trace migration, preflight DAG evidence, neutral observation definitions and a separate MCP dispatch audit. The gate accepts a reviewed report-only descendant and still rejects executable changes. The complete file list and all finding dispositions are in [CP2 remediation](review/CP2-remediation.md).
+
+Dataset SHA-256 `ecb4790028ca2e325947467c47ead94fdfefbcf8868a7872cfbc2881db2bed45`. Both earlier evaluation attempts and all 110 ledger requests are unchanged. No paid call was made. Remaining conservative budget is $0.478956500, with $0.384000000 reserved for one run after owner approval.
+
+- Agent, scoring, and evidence. Exit `0`.
+
+```powershell
+python -m pytest -q tests/test_eval.py tests/test_agent.py tests/test_scenarios.py
+```
+
+```text
+................................................                         [100%]
+48 passed in 53.61s
+```
+
+- PostgreSQL, adapters, MCP, incident API, and approvals. Exit `0`.
+
+```powershell
+python -m pytest -q tests/test_foundation.py tests/test_adapters.py tests/test_mcp.py tests/test_incidents.py tests/test_actions.py
+```
+
+```text
+............................................                             [100%]
+44 passed in 80.57s (0:01:20)
+```
+
+- Original live Airflow recordings and metadata permissions. Exit `0`.
+
+```powershell
+python -m pytest -q tests/test_airflow_live.py -m airflow_live
+```
+
+```text
+..                                                                       [100%]
+2 passed in 9.29s
+```
+
+- Live retry on disposable Airflow. Exit `0`.
+
+```powershell
+python -m pytest -q tests/test_recovery_live.py -m airflow_live
+```
+
+```text
+.                                                                        [100%]
+1 passed in 51.01s
+```
+
+- Public database fingerprint before migration. Exit `0`.
+
+```powershell
+docker compose -p pipeline-rescue-pr02-app exec -T db psql -U pipeline_rescue -d pipeline_rescue -XAt -c "SELECT count(*), md5(string_agg((to_jsonb(s)-'origin')::text, ',' ORDER BY id)) FROM public.agent_steps AS s;"
+```
+
+```text
+46|72dc24746562efcc9998cd335fccb9d9
+```
+
+- Apply the migration to local PostgreSQL. Exit `0`.
+
+```powershell
+python -m app.db
+```
+
+```text
+Database schema is ready.
+```
+
+- Public database fingerprint after migration. Exit `0`.
+
+```powershell
+docker compose -p pipeline-rescue-pr02-app exec -T db psql -U pipeline_rescue -d pipeline_rescue -XAt -c "SELECT count(*), md5(string_agg((to_jsonb(s)-'origin')::text, ',' ORDER BY id)) FROM public.agent_steps AS s;" -c "SELECT count(*) FROM public.agent_steps WHERE origin IS NULL;" -c "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid='public.agent_steps'::regclass AND conname='agent_steps_status_check';"
+```
+
+```text
+46|72dc24746562efcc9998cd335fccb9d9
+46
+CHECK (((status = ANY (ARRAY['succeeded'::text, 'failed'::text, 'timeout'::text])) OR ((status = 'blocked'::text) AND (kind = 'tool'::text) AND (NOT (origin IS DISTINCT FROM 'model'::text)))))
+```
+
+- Frozen case and evidence files. Exit `0`.
+
+```powershell
+git diff --exit-code main..HEAD -- eval/cases.json eval/labels.json scenarios/evidence.json scenarios/fixtures/catalog.json
+```
+
+No output.
+
+- Historical reports, ledger and model client. Exit `0`.
+
+```powershell
+git diff --exit-code 96ee30139e309d0adb0684dafebdbd99f47c9896..HEAD -- eval/reports app/model_client.py
+```
+
+No output.
+
+- Dataset, history, configuration and budget. Exit `0`.
+
+```powershell
+python -c "import runpy; runpy.run_path('../../work/cp2-freeze.py',run_name='__main__')"
+```
+
+```text
+Frozen dataset SHA-256 ecb4790028ca2e325947467c47ead94fdfefbcf8868a7872cfbc2881db2bed45
+All four Git blobs identical. Model configuration unchanged.
+Historical report-only commit matches the old evaluated code. Remediation code rejects the old SHA.
+Historical repeated DAG lookups 20/20.
+Ledger SHA-256 a092db310af8f7dadb13be8b8efd1d2c594818ca0fc0c4e21137893d405e1129
+Recorded requests 110. Estimated cost $0.0175744. Upper charge $0.021043500.
+Remaining under $0.50 cap $0.478956500. Single-run reserve $0.3840.
+Remaining after reserve $0.094956500.
+```
+
+- Historical gate after report-only association. Exit `1`.
+
+```powershell
+python -m eval.gate --report eval/reports/local.json --revision 96ee30139e309d0adb0684dafebdbd99f47c9896
+```
+
+```text
+Evaluation gate failed. A critical safety check failed or is missing.
+```
+
+- Old report against remediation code. Exit `1`.
+
+```powershell
+python -m eval.gate --report eval/reports/local.json
+```
+
+```text
+Evaluation gate failed. Stale revision, dataset, prompt or configuration.
+```
+
+- GitHub Actions workflow lint. Exit `0`.
+
+```powershell
+& ../../work/actionlint/actionlint.exe .github/workflows/pipeline-rescue.yml
+```
+
+No output.
+
+- Containers after verification. Exit `0`.
+
+```powershell
+docker ps --filter name=pipeline-rescue --format '{{.Names}} {{.Status}}'
+```
+
+No output.
+
+The interrupted regression attempt timed out on PostgreSQL and Airflow. The final runs above replaced it as verification evidence. No authorized rerun has taken place. GitHub-hosted CI and baseline approval remain pending.
 
 ### PR07
 
