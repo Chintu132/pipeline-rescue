@@ -11,7 +11,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 | PR03 — Adapters and MCP tools | `feat/pr-mcp-tools` | Done | Y | Six tools verified over stdio against all 20 cases. Earlier regression tests passed. |
 | PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Done | Y | Both live OpenAI cases, stored traces, and regression suites verified. |
 | PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Done | Y | Approval, isolation, live retry, PostgreSQL audit and regressions verified. |
-| PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Review | Y | v2 gate passed locally. Independent review and owner baseline approval are pending. |
+| PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Done | Y | Claude issued GO. The owner approved v2 and the local gate held at 20/20. |
 | PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Not started | N | Pending preceding task / release authorization |
 | PR08 — Release documentation and verified deployment handoff | `feat/pr-release-docs` | Not started | N | Pending preceding task / release authorization |
 
@@ -19,7 +19,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 
 | Project | CP1 Architecture | CP2 Local agent + eval | CP3 Release docs/demo |
 |---|---|---|---|
-| Pipeline Rescue | REVISE → amendments applied; owner authorized PR01 | v2 gate passed locally. Independent review and owner baseline approval are pending. | Pending |
+| Pipeline Rescue | REVISE → amendments applied; owner authorized PR01 | GO. The owner approved the v2 acceptance baseline. | Pending |
 
 The owner supplied the CP1 review from Claude on 2026-12-01. Claude reviewed the planning files before the Git repository existed, so CP1 has no reviewed commit SHA. The approved plan is now in the local repository on `main` at `51d431e595e3a4125c0e0f7cf6607bfe1655a60b`. The owner reported that the follow-up review accepted the PR01 native test evidence, database initialization, health endpoint, and workflow validation. The later container verification passed.
 
@@ -4152,6 +4152,22 @@ case_96: wrong_root_cause (5 requests)
 The shared ledger retains its original prefix and gained 138 request IDs. Cumulative estimated usage is $0.0645615. Cumulative upper charge is $0.077501875, leaving $0.422498125 under the $0.50 cap.
 
 Claude's independent re-score is pending. The no-merge rule remains in force while hosted branch protection is unavailable. Baseline approval, PR07, and deployment remain on hold.
+
+#### PR06 close-out — 2026-12-03
+
+Claude issued GO and the owner approved dataset v2 as the acceptance baseline. The approved report is `eval/reports/v2/attempt-01/local.json` at tested revision `bb58c26d67ffef89121e361ac5fa18662e968912`, run ID `6553527e-e6d7-4d44-9663-44dcea695336`. Its verified dataset SHA-256 is `29d517cd6145ec2652e4bdce675ca83a4e5629ea40914ce0d0eb5a23f5a52423`. The minimum accuracy remains 17/20. The approved regression floor for comparable v2 reports is the recorded 20/20. Historical v1 and evaluation evidence are preserved. The supplementary holdout scored 7/8.
+
+Case 96 remains a known limitation. The evidence shows two successful opens, zero decoded records and no producer commit. The model weighted the object count and failure log over the zero decoded records and diagnosed partial output instead of empty upstream output. The v2 and holdout attempts retained validated diagnosis and tool traces plus HTTP receipts. Raw provider response bodies are unavailable.
+
+| Command | Exit | Actual result |
+|---|---:|---|
+| `python -m eval.gate --report eval/reports/v2/attempt-01/local.json --revision bb58c26d67ffef89121e361ac5fa18662e968912` | 0 | Live gate passed on dataset v2 at 20/20. Approved baseline held. |
+| `python -m eval.gate --report eval/reports/holdout/attempt-01/local.json --revision bb58c26d67ffef89121e361ac5fa18662e968912` | 1 | The acceptance gate requires a v1 or v2 report. Holdout reports are excluded. |
+| `python -m pytest -q` with the local Airflow and PostgreSQL services and `PR03_LIVE=1` | 1 | 110 passed, 3 skipped, 1 failed. The legacy CLI test expects its synthetic v1 report to pass against the default baseline. The gate rejects the dataset mismatch with the approved v2 baseline. |
+| `python -m pytest -q tests/test_airflow_live.py -m airflow_live` | 0 | 2 passed. |
+| `python -m pytest -q tests/test_recovery_live.py -m airflow_live` with `PR05_LIVE=1` | 0 | 1 passed in 30.36s. |
+
+The gate was checked locally. Hosted CI remains unverified. The owner must verify a qualifying evaluation before merging an evaluation-relevant change. This close-out used existing reports and made zero paid calls.
 
 ### PR07
 
