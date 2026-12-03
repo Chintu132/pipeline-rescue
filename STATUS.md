@@ -12,7 +12,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 | PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Done | Y | Both live OpenAI cases, stored traces, and regression suites verified. |
 | PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Done | Y | Approval, isolation, live retry, PostgreSQL audit and regressions verified. |
 | PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Done | Y | Claude issued GO. The owner approved v2 and the local gate held at 20/20. |
-| PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Review | N | Local verification recorded below. Independent review and a fresh v2 gate are required before merge. |
+| PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Review | N | R1–R4 verified locally. Independent review and a fresh authorized v2 evaluation are pending. |
 | PR08 — Release documentation and verified deployment handoff | `feat/pr-release-docs` | Not started | N | Pending preceding task / release authorization |
 
 ## Review checkpoints
@@ -4192,6 +4192,38 @@ Changed files include the browser interface and sanitized v2 recording bundle un
 The browser tests covered recorded incident selection, supporting evidence, timeline, usage, replay labeling and read-only controls against the Docker application. A separate local browser session used a deterministic provider with real MCP and PostgreSQL to exercise new diagnosis, approval of a simulated retry, rejection and fallback. API tests also checked concurrent per-session and daily reservations, session isolation, hosted startup restrictions and recording provenance. Desktop and mobile screenshots are in the review package. The disposable Airflow test above exercised a real retry independently of the browser.
 
 The full regression run retains the legacy synthetic v1 CLI fixture failure. Its default v2 baseline mismatch fails closed as designed. Review the test fixture separately before merge. The SQL migration is evaluation-relevant and the existing report is stale for the tested PR07 revision. A qualifying review and a separately authorized v2 evaluation are required before merging PR07. This work made zero paid calls, left the shared ledger unchanged, and used a deterministic provider for the new live-mode UI tests. Hosted CI, deployment, and real-key testing of the PR07 UI remain unverified.
+
+#### PR07 remediation — 2026-12-03
+
+Claude issued REVISE and the owner approved R1–R4. The tested implementation is `84f3de64862cfd4a9973802cf5cfdd57e140a7f3`. This verification record is documentation only.
+
+- **R1.** The existing completeness test uses an absent temporary baseline. Three CLI checks with a temporary approved v2 baseline prove that 20/20 passes, v1 fails the dataset check and 19/20 fails the approved baseline check. The gate and repository baseline were left intact.
+- **R2.** The narrow incident list now uses up to 40% of the viewport height. Selecting a run scrolls to its heading. Browser verification at 390 px counts at least three fully visible run buttons and checks for horizontal overflow.
+- **R3.** The browser falls back to the original v2 recording after a provider 503 or a failed network request, with its provenance and the recovery panel read-only. The provider 503 kept the six-call, $0.0192 reservation in both counters. A request aborted by the browser before reaching the server kept the counters at zero.
+- **R4.** The acceptance card identifies dataset v2 and the 6/6 multi-source citations. The supplementary holdout card explains that it is excluded from acceptance and names the empty-extract miss.
+
+| Start (ET) | Command | Exit | Actual result |
+|---|---|---:|---|
+| 13:23:35 | `python -m pytest -q -ra` | 1 | 1 failed, 126 passed, 4 skipped in 497.63s (0:08:17) The mobile replay check timed out. |
+| 13:35:07 | `python -m pytest -q -ra` | 0 | 127 passed, 4 skipped in 203.58s (0:03:23) |
+| 13:25:14 | `python -m pytest -q tests/test_eval.py -k 'test_cli'` | 0 | 4 passed, 26 deselected in 35.22s |
+| 13:40:40 | `python -m pytest -q tests/test_airflow_live.py -m airflow_live` | 0 | 2 passed in 10.58s |
+| 13:40:54 | `python -m pytest -q tests/test_mcp.py` | 0 | 9 passed in 65.58s (0:01:05) PR03_LIVE=1, including live/replay parity. |
+| 13:30:07 | `python -m pytest -q tests/test_recovery_live.py -m airflow_live` | 1 | 1 failed in 69.09s (0:01:09) The task log marker was absent before approval. |
+| 13:34:31 | `python -m pytest -q tests/test_recovery_live.py -m airflow_live` | 0 | 1 passed in 20.22s PR05_LIVE=1 on a fresh disposable stack. |
+| 13:35:00 | `docker compose up -d --build --wait` | 0 | The application and PostgreSQL containers became healthy. |
+| 13:35:06 | `curl.exe --fail --silent --show-error http://127.0.0.1:18097/health` | 0 | `{"app":"ready","database":"ready"}` |
+| 13:35:06 | `docker compose exec -T app python -c …` | 0 | v2 replay only; UID 10001; review, labels, holdout, tests, Airflow and key absent |
+| 13:26:51 | `python -m pytest -q tests/test_ui.py tests/test_hosted_mode.py` | 1 | 1 failed, 13 passed in 162.71s (0:02:42) The mobile recording arrived after the assertion deadline. |
+| 13:38:34 | `python -m pytest -q tests/test_ui.py tests/test_hosted_mode.py` | 0 | 14 passed in 86.67s (0:01:26) Repeated with the other suites stopped. |
+| 13:25:10 | `git diff --exit-code main -- app/agent.py app/model_client.py scenarios 'eval/*.py' 'eval/*.json'` | 0 | No differences. |
+| 13:25:10 | `git diff --exit-code main -- eval/reports` | 0 | No differences. |
+| 13:25:11 | `python -c … eval.gate.relevant(paths)` | 0 | Live evaluation required. Relevant paths are `sql/003_demo_limits.sql` and `tests/test_eval.py`. |
+| 13:33:52 | `python -m eval.gate --report eval/reports/v2/attempt-01/local.json --revision 84f3de64862cfd4a9973802cf5cfdd57e140a7f3` | 1 | Evaluation gate failed. Stale revision, dataset, prompt or configuration. |
+
+The four deterministic-suite skips were the two opt-in Airflow checks, one MCP live/replay parity test and one Airflow recovery test. All four ran separately. Recovery submitted one approved retry and observed the selected task fail on attempt 2. The control stayed failed on attempt 1. PostgreSQL recorded rejected, approved, claimed, submitted, failed. The Docker browser run also verified simulated recovery, rejection, spending caps and recorded fallback, and produced fresh desktop and mobile screenshots. The earlier parallel browser run timed out waiting for its first mobile recording. The server logs showed the recording request eventually returned HTTP 200. The browser test now waits for the selected run within the service timeout. The first recovery run stopped before approval when Airflow had yet to return the log marker. The independent retry check used a new disposable stack.
+
+The v2 dataset SHA-256 remains `29d517cd6145ec2652e4bdce675ca83a4e5629ea40914ce0d0eb5a23f5a52423`. The shared ledger remains at a $0.077501875 cumulative upper charge with $0.422498125 remaining before the $0.384 reservation. The next v2 output location is absent. No paid requests ran. Independent review, separate owner authorization and a qualifying new v2 report remain required before merging PR07.
 
 ### PR08
 
