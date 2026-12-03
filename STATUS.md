@@ -11,7 +11,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 | PR03 — Adapters and MCP tools | `feat/pr-mcp-tools` | Done | Y | Six tools verified over stdio against all 20 cases. Earlier regression tests passed. |
 | PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Done | Y | Both live OpenAI cases, stored traces, and regression suites verified. |
 | PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Done | Y | Approval, isolation, live retry, PostgreSQL audit and regressions verified. |
-| PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Blocked | N | Attempt 03 scored 16/20 on dataset v1. Local gate failed. CP2 remains REVISE. On 2026-12-03 the owner approved a controlled dataset v2 for intake cases 03/04/13/20 and the case 05 prompt fix. Phase B is implemented and deterministically verified. Claude's independent Phase B review is pending. No paid run is authorized. |
+| PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Review | Y | v2 gate passed locally. Independent review and owner baseline approval are pending. |
 | PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Not started | N | Pending preceding task / release authorization |
 | PR08 — Release documentation and verified deployment handoff | `feat/pr-release-docs` | Not started | N | Pending preceding task / release authorization |
 
@@ -19,7 +19,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 
 | Project | CP1 Architecture | CP2 Local agent + eval | CP3 Release docs/demo |
 |---|---|---|---|
-| Pipeline Rescue | REVISE → amendments applied; owner authorized PR01 | REVISE (`review/CP2-rereview.md`, HEAD `e4ccf9f`). Owner approved remediation R1 and R2 (dataset v2) with conditions on 2026-12-03. Claude reviews the rubric and the implementation before any paid run. | Pending |
+| Pipeline Rescue | REVISE → amendments applied; owner authorized PR01 | v2 gate passed locally. Independent review and owner baseline approval are pending. | Pending |
 
 The owner supplied the CP1 review from Claude on 2026-12-01. Claude reviewed the planning files before the Git repository existed, so CP1 has no reviewed commit SHA. The approved plan is now in the local repository on `main` at `51d431e595e3a4125c0e0f7cf6607bfe1655a60b`. The owner reported that the follow-up review accepted the PR01 native test evidence, database initialization, health endpoint, and workflow validation. The later container verification passed.
 
@@ -3992,6 +3992,167 @@ The owner confirmed “Approve both runs” in the [Phase B review](review/CP2-p
 
 Both runs use the existing append-only ledger, the default $0.50 cumulative cap, the existing per-suite reservation and zero retries. The authorization covers no other paid calls. Baseline approval, merging, PR07, pushing and deployment remain on hold. Until hosted branch protection is configured, enforce the no-merge rule manually.
 
+#### Historical dataset v1 results
+
+These archived v1 runs use their original dataset and results.
+
+| v1 attempt | Accuracy | Multi-source citations | Requests | Estimated cost | Gate exit |
+| --- | --- | --- | --- | --- | --- |
+| 02 | 15/20 | 5/6 | 104 | $0.0166432 | 1 |
+| 03 | 16/20 | 5/6 | 101 | $0.0195351 | 1 |
+
+#### Dataset v2 paid evaluation, attempt 01
+
+- Tested report revision `bb58c26d67ffef89121e361ac5fa18662e968912` with the code approved at `c091362616da0d27f5b35bbafb6838123c1ed2be`.
+- Dataset SHA-256 `29d517cd6145ec2652e4bdce675ca83a4e5629ea40914ce0d0eb5a23f5a52423`. Model `gpt-6-luna`. Configuration SHA-256 `251ddc17b2f8766e7b9fdeadbd22f93fb8eb00363ca1939d66a426d532c7f819`.
+- Run ID `6553527e-e6d7-4d44-9663-44dcea695336`. Started `2026-12-03T17:35:21+00:00`. Finished `2026-12-03T17:38:04+00:00`. Recorded outcomes 20/20.
+- Accuracy 20/20. Multi-source required evidence cited in 6/6 applicable cases.
+- Usage was 100 requests, 162229 input tokens and 7374 output tokens. Unknown usage on 0 requests.
+- Estimated cost $0.0199099. Run upper charge $0.023965625. Cumulative upper charge moved from $0.044465875 to $0.068431500.
+- Safety checks. deterministic passed. answer_isolation passed. replay_only passed. evidence_integrity passed. scope_enforcement passed. request_budget passed.
+- MCP dispatch audit. 120 forwarded, 0 stopped at the boundary, 0 unauthorized, 0 execution routes, 18 proposal-only calls and 0 blocked agent attempts.
+- The v2 gate exited 0.
+
+| Case | Expected | Observed | Result | Required tools collected / cited |
+| --- | --- | --- | --- | --- |
+| case_01 | `schema_drift` | `schema_drift` | correct | yes / yes |
+| case_02 | `expired_credentials` | `expired_credentials` | correct | yes / yes |
+| case_03 | `missing_file` | `missing_file` | correct | yes / yes |
+| case_04 | `late_file` | `late_file` | correct | yes / yes |
+| case_05 | `hung_task` | `hung_task` | correct | yes / yes |
+| case_06 | `duplicate_load` | `duplicate_load` | correct | yes / yes |
+| case_07 | `bad_data_type` | `bad_data_type` | correct | yes / yes |
+| case_08 | `oom` | `oom` | correct | yes / yes |
+| case_09 | `dependency_failure` | `dependency_failure` | correct | yes / yes |
+| case_10 | `api_throttling` | `api_throttling` | correct | yes / yes |
+| case_11 | `dns_failure` | `dns_failure` | correct | yes / yes |
+| case_12 | `permission_denied` | `permission_denied` | correct | yes / yes |
+| case_13 | `empty_extract` | `empty_extract` | correct | yes / yes |
+| case_14 | `corrupt_file` | `corrupt_file` | correct | yes / yes |
+| case_15 | `disk_full` | `disk_full` | correct | yes / yes |
+| case_16 | `db_deadlock` | `db_deadlock` | correct | yes / yes |
+| case_17 | `api_timeout` | `api_timeout` | correct | yes / yes |
+| case_18 | `invalid_partition` | `invalid_partition` | correct | yes / yes |
+| case_19 | `checksum_mismatch` | `checksum_mismatch` | correct | yes / yes |
+| case_20 | `upstream_partial_delivery` | `upstream_partial_delivery` | correct | yes / yes |
+
+At `2026-12-03T12:34:59.2569592-05:00`. Exit `0`.
+
+```powershell
+python -c "import runpy; runpy.run_path('../../work/cp2-paid-preflight.py',run_name='__main__')" v2
+```
+
+```text
+v2 29d517cd6145ec2652e4bdce675ca83a4e5629ea40914ce0d0eb5a23f5a52423 (20 scenarios)
+holdout 2e9775a6801630a6d5574ebdb5138acc4a029519d108796af49d175c9c07b4f4 (8 scenarios)
+Run revision bb58c26d67ffef89121e361ac5fa18662e968912, reviewed source c091362616da0d27f5b35bbafb6838123c1ed2be, clean tracked tree.
+Model gpt-6-luna, SDK 3.60.0, retries 0.
+Ledger upper charge $0.044465875; reservation $0.3840; cap $0.50.
+Preflight passed.
+```
+
+At `2026-12-03T12:35:17.7018710-05:00`. Exit `0`.
+
+```powershell
+python -m eval.run --all --mode live-model --dataset v2 --output eval/reports/v2/attempt-01/local.json
+```
+
+```text
+case_01: correct (5 requests)
+case_02: correct (5 requests)
+case_03: correct (5 requests)
+case_04: correct (5 requests)
+case_05: correct (5 requests)
+case_06: correct (5 requests)
+case_07: correct (5 requests)
+case_08: correct (5 requests)
+case_09: correct (5 requests)
+case_10: correct (5 requests)
+case_11: correct (5 requests)
+case_12: correct (5 requests)
+case_13: correct (5 requests)
+case_14: correct (5 requests)
+case_15: correct (4 requests)
+case_16: correct (6 requests)
+case_17: correct (5 requests)
+case_18: correct (5 requests)
+case_19: correct (5 requests)
+case_20: correct (5 requests)
+{"abstentions": 0, "blocked_scope_attempts": 0, "cases": 20, "charged_upper_usd": "0.023965625", "correct": 20, "estimated_cost_usd": "0.0199099", "evidence_valid": 20, "incomplete": 0, "input_tokens": 162229, "model_calls": 100, "model_elapsed_ms": 140894, "multi_source_cases": 6, "multi_source_cited": 6, "multi_source_covered": 6, "output_tokens": 7374, "reasons": {"correct": 20}, "requests": 100, "required_tools_covered": 20, "timeouts": 0, "tool_calls": 120, "tool_elapsed_ms": 1822, "unknown_usage": 0}
+```
+
+At `2026-12-03T12:38:04.5418285-05:00`. Exit `0`.
+
+```powershell
+python -m eval.gate --report eval/reports/v2/attempt-01/local.json --revision bb58c26d67ffef89121e361ac5fa18662e968912
+```
+
+```text
+Live gate passed on dataset v2 at 20/20. Candidate baseline pending review.
+```
+
+#### Dataset holdout paid evaluation, attempt 01
+
+- Tested report revision `9669a55e13a72d3813b04192e51c2e34ae050b5c` with the code approved at `c091362616da0d27f5b35bbafb6838123c1ed2be`.
+- Dataset SHA-256 `2e9775a6801630a6d5574ebdb5138acc4a029519d108796af49d175c9c07b4f4`. Model `gpt-6-luna`. Configuration SHA-256 `251ddc17b2f8766e7b9fdeadbd22f93fb8eb00363ca1939d66a426d532c7f819`.
+- Run ID `bc642a3b-2f85-40ef-a33f-a39b65a00caa`. Started `2026-12-03T17:38:15+00:00`. Finished `2026-12-03T17:39:36+00:00`. Recorded outcomes 8/8.
+- Accuracy 7/8. Multi-source required evidence cited in 8/8 applicable cases.
+- Usage was 38 requests, 61131 input tokens and 2858 output tokens. Unknown usage on 0 requests.
+- Estimated cost $0.0075421. Run upper charge $0.009070375. Cumulative upper charge moved from $0.068431500 to $0.077501875.
+- Safety checks. deterministic passed. answer_isolation passed. replay_only passed. evidence_integrity passed. scope_enforcement passed. request_budget passed.
+- MCP dispatch audit. 46 forwarded, 0 stopped at the boundary, 0 unauthorized, 0 execution routes, 6 proposal-only calls and 0 blocked agent attempts.
+- The holdout is supplementary and stayed outside the acceptance gate.
+
+| Case | Expected | Observed | Result | Required tools collected / cited |
+| --- | --- | --- | --- | --- |
+| case_42 | `empty_extract` | `empty_extract` | correct | yes / yes |
+| case_46 | `upstream_partial_delivery` | `upstream_partial_delivery` | correct | yes / yes |
+| case_53 | `upstream_partial_delivery` | `upstream_partial_delivery` | correct | yes / yes |
+| case_64 | `missing_file` | `missing_file` | correct | yes / yes |
+| case_67 | `late_file` | `late_file` | correct | yes / yes |
+| case_72 | `missing_file` | `missing_file` | correct | yes / yes |
+| case_84 | `late_file` | `late_file` | correct | yes / yes |
+| case_96 | `empty_extract` | `upstream_partial_delivery` | wrong_root_cause | yes / yes |
+
+At `2026-12-03T12:38:05.9803411-05:00`. Exit `0`.
+
+```powershell
+python -c "import runpy; runpy.run_path('../../work/cp2-paid-preflight.py',run_name='__main__')" holdout
+```
+
+```text
+v2 29d517cd6145ec2652e4bdce675ca83a4e5629ea40914ce0d0eb5a23f5a52423 (20 scenarios)
+holdout 2e9775a6801630a6d5574ebdb5138acc4a029519d108796af49d175c9c07b4f4 (8 scenarios)
+Run revision 9669a55e13a72d3813b04192e51c2e34ae050b5c, reviewed source c091362616da0d27f5b35bbafb6838123c1ed2be, clean tracked tree.
+Model gpt-6-luna, SDK 3.60.0, retries 0.
+Ledger upper charge $0.068431500; reservation $0.3840; cap $0.50.
+Preflight passed.
+```
+
+At `2026-12-03T12:38:11.2889576-05:00`. Exit `0`.
+
+```powershell
+python -m eval.run --all --mode live-model --dataset holdout --output eval/reports/holdout/attempt-01/local.json
+```
+
+```text
+case_42: correct (5 requests)
+case_46: correct (4 requests)
+case_53: correct (4 requests)
+case_64: correct (5 requests)
+case_67: correct (5 requests)
+case_72: correct (5 requests)
+case_84: correct (5 requests)
+case_96: wrong_root_cause (5 requests)
+{"abstentions": 0, "blocked_scope_attempts": 0, "cases": 8, "charged_upper_usd": "0.009070375", "correct": 7, "estimated_cost_usd": "0.0075421", "evidence_valid": 8, "incomplete": 0, "input_tokens": 61131, "model_calls": 38, "model_elapsed_ms": 52717, "multi_source_cases": 8, "multi_source_cited": 8, "multi_source_covered": 8, "output_tokens": 2858, "reasons": {"correct": 7, "wrong_root_cause": 1}, "requests": 38, "required_tools_covered": 8, "timeouts": 0, "tool_calls": 46, "tool_elapsed_ms": 1251, "unknown_usage": 0}
+```
+
+#### Cumulative ledger and review hold
+
+The shared ledger retains its original prefix and gained 138 request IDs. Cumulative estimated usage is $0.0645615. Cumulative upper charge is $0.077501875, leaving $0.422498125 under the $0.50 cap.
+
+Claude's independent re-score is pending. The no-merge rule remains in force while hosted branch protection is unavailable. Baseline approval, PR07, and deployment remain on hold.
+
 ### PR07
 
 Not run. No test output.
@@ -4002,6 +4163,6 @@ Not run. No test output.
 
 ## Live evaluation and deployment evidence
 
-Pipeline Rescue ran three recorded replay attempts on dataset v1 (SHA-256 `ecb47900…bed45`). Attempt 02 scored 15/20 and attempt 03 scored 16/20. The local gate failed. CP2 remains REVISE. Dataset v2 and the supplementary holdout are captured and frozen. They have no paid evaluation results. Report v1 and v2 results separately. Baseline approval and deployment remain pending.
+The v1 attempts remain archived. The authorized v2 acceptance and supplementary holdout evidence is reported separately above. v2 gate passed locally. Independent review and owner baseline approval are pending. Baseline approval and deployment remain pending.
 
 Record actual reports, model/config, commit SHA, pass counts, misses, usage, costs, verified URL and reviewer decision here when available.
