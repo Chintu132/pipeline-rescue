@@ -4414,6 +4414,17 @@ Claude issued GO for the local release in `review/CP3-release-review.md` at test
 
 On December 3, 2026 the owner confirmed P2, “Yes, publish as-is,” and accepted publication of the Git commit author email and existing local Windows paths without rewriting history. Optional B2 screenshot changes are skipped. The owner performs account creation, secret entry and dashboard actions. Any payment method, paid plan or additional spending requires approval. The hosted deployment must have no OpenAI API key or live-model execution. Claude must independently verify publication and the hosted result before the release is declared complete.
 
+Local `main` fast-forwarded to `194bb29a8b174687cc8cb601e844f01502da9673` with `git merge --ff-only feat/pr-release-docs`. Before the merge the clean checkout ran `python -m eval.gate` at 2026-12-03T15:37:49.6528239-05:00 and exited 0.
+
+```text
+..................                                                       [100%]
+18 passed in 20.96s
+Tier 1 passed. Reused eval/reports/v2/attempt-02/local.json.
+Model-path fingerprint: d6264e5ce01fccef95245a65fcf0981bb3a9fa0883b9bc47234fd179a79ef368
+Latest live model performance: accuracy 19/20 (pass, floor 17/20); required multi-source citations 5/6 (fail); safety pass.
+The original gate for v2 attempt 02 failed. This decision is evidence reuse under Option D.
+```
+
 ## Live evaluation and deployment evidence
 
 The v1 attempts remain archived. The authorized v2 acceptance and supplementary holdout evidence is reported separately above. The owner approved v2 after Claude issued GO. The independently reviewed historical reports are preserved. Option D reuse evidence and review status are recorded above. Deployment remains pending.
