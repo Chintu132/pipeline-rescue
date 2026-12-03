@@ -4439,6 +4439,19 @@ The clean B1 candidate was `d8fa06e413b5269dc15151b0ab07441329eb2c79`. B1 points
 
 The gate's documentation allowlist does not recognize the root `DEPLOYMENT.md` file changed by B1. Approval for an exact-path correction and regression test is pending. Publication is paused. Render and Neon have not been provisioned. There is no hosted verification evidence or hosting charge. This step made zero paid model calls.
 
+### CP3 exact deployment guide correction
+
+The owner approved classifying only root `DEPLOYMENT.md`. Correction commit `69fcb35cde6b91a080f2a6a823f50bfefb7d000e` adds that exact allowlist entry. A regression test verifies that a commit to this file can reuse the existing report. The same test rejects model and prompt changes, changes to model settings, unclassified runtime files, a nested `DEPLOYMENT.md`, and unapproved screenshots. B2 remains skipped.
+
+| Check | Started December 3, 2026 (Eastern) | Exit | Result |
+|---|---|---|---|
+| `python -m pytest -q tests/test_release.py` | 15:46:55 | 0 | `6 passed, 3 skipped in 6.18s` |
+| `python -m pytest -q tests/test_eval.py -k fingerprint_classifies_committed_changes` | 15:47:02 | 0 | `1 passed, 34 deselected in 18.57s` |
+| `python -m eval.gate` | 15:47:22 | 0 | `18 passed in 25.54s`; Tier 1 reused v2 attempt 02. Its original gate failure remains recorded. |
+| `python -m pytest -q` | 15:47:51 | 0 | `145 passed, 7 skipped in 258.74s (0:04:18)` |
+
+An initial release-test rerun lacked the local test database and timed out in two startup tests. The run above used the healthy Docker database. The protected Git diff against the CP3-reviewed revision contains only the exact documentation classification in `eval/fingerprint.py` within the protected paths. The frozen datasets, baseline, model path, fingerprint inputs, historical reports and live acceptance rules are unchanged. Model fingerprint `d6264e5ce01fccef95245a65fcf0981bb3a9fa0883b9bc47234fd179a79ef368`. The evaluation ledger is unchanged at 449 receipts and a cumulative upper charge of $0.101391625. Its committed SHA-256 is `37acb621a72869867012a7d51a70a401a1c1144b2a007fe2315787fd14cc9dec`. Zero paid model calls.
+
 ## Live evaluation and deployment evidence
 
 The v1 attempts remain archived. The authorized v2 acceptance and supplementary holdout evidence is reported separately above. The owner approved v2 after Claude issued GO. The independently reviewed historical reports are preserved. Option D reuse evidence and review status are recorded above. Deployment remains pending.
