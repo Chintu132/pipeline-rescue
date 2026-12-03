@@ -179,8 +179,10 @@ def test_browser_mocked_live_diagnosis_and_human_decisions(browser, http_server,
     expect(page.get_by_role("heading", name="Schema drift", exact=True)).to_be_in_viewport()
     assert fake_provider == []
 
-    page.get_by_role("button", name="Run live diagnosis").click()
-    expect(page.get_by_text("Live AI diagnosis", exact=True)).to_be_visible(timeout=15000)
+    with page.expect_response(lambda response: response.url.endswith("/incidents"), timeout=65_000) as incident:
+        page.get_by_role("button", name="Run live diagnosis").click()
+    assert incident.value.status == 201, incident.value.text()
+    expect(page.get_by_text("Live AI diagnosis", exact=True)).to_be_visible(timeout=15_000)
     expect(page.get_by_text("250 input / 50 output tokens")).to_be_visible()
     page.get_by_role("button", name="Approve retry").click()
     expect(page.get_by_text("Simulated retry", exact=True)).to_be_visible()

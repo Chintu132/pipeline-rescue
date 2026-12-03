@@ -1,7 +1,7 @@
 "use strict";
 
 const $ = id => document.getElementById(id);
-const state = {context: null, runs: [], selected: null, result: null, generation: 0, busy: false};
+const state = {context: null, runs: [], selected: null, result: null, generation: 0, busy: false, detailsLoading: false};
 const availability = {
   model_not_configured: "Server model key is unavailable",
   demo_model_not_approved: "The configured model is outside the demo allowance",
@@ -78,7 +78,7 @@ function paintContext() {
 function controls() {
   const live = state.context?.allowance?.live_available;
   $("diagnose").textContent = live ? "Run live diagnosis" : "View recorded diagnosis";
-  $("diagnose").disabled = state.busy || !state.selected;
+  $("diagnose").disabled = state.busy || !state.selected || (live && state.detailsLoading);
   $("show-recorded").disabled = state.busy || !state.selected;
   $("show-recorded").hidden = !live;
 }
@@ -255,6 +255,7 @@ async function choose(run, scrollToIncident = false) {
   state.selected = {dag_id: run.dag_id, run_id: run.run_id, task_id: "ingest_batch"};
   state.result = null;
   state.busy = false;
+  state.detailsLoading = true;
   controls();
   paintRuns();
   $("incident-case").textContent = "Synthetic incident";
@@ -282,6 +283,11 @@ async function choose(run, scrollToIncident = false) {
     if (state.generation === generation) {
       $("task-log").textContent = "Task log unavailable.";
       $("task-graph").textContent = "Pipeline evidence could not be loaded.";
+    }
+  } finally {
+    if (state.generation === generation) {
+      state.detailsLoading = false;
+      controls();
     }
   }
 }
