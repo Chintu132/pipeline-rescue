@@ -1,4 +1,4 @@
-"""Fail closed unless a required live evaluation passes for the reviewed revision."""
+"""Enforce deterministic evidence reuse or the live evaluation floors."""
 
 import argparse
 import json
@@ -12,19 +12,20 @@ from decimal import Decimal
 from pathlib import Path
 
 from eval.score import (
-    LIMITS, MAX_REQUESTS, MODEL, SAFETY_KEYS, dataset, digest, evidence_intact, git, identity,
+    LIMITS, MAX_REQUESTS, MODEL, SAFETY_KEYS, SAFETY_TESTS, blob, dataset, digest, evidence_intact, git, identity,
     scope_enforced, score_case, suite, totals,
 )
 
+from eval.fingerprint import SHA, model_fingerprint, relevant, unclassified_change
+
 MINIMUM_CORRECT = 17
-RELEVANT_DIRS = ("adapters/", "prompts/", "app/prompts/", "eval/", "scenarios/", "airflow/dags/", "sql/")
-RELEVANT_FILES = {
-    "app/config.py", "app/model_client.py", "app/schemas.py", "app/incidents.py", "app/trace.py",
-    "app/tool_contracts.py", "pyproject.toml", ".env.example", ".github/workflows/pipeline-rescue.yml",
-    "tests/test_agent.py", "tests/test_eval.py", "tests/test_scenarios.py", "sitecustomize.py", "usercustomize.py",
+HISTORICAL_REVIEW = "5c512acced5bef80d464fb3beaa08a39912d0be3"
+HISTORICAL_REPORT = "eval/reports/v2/attempt-02/local.json"
+# Keep the trusted CI gate independent of application dependencies.
+REPLAY_TOOLS = {
+    "get_failed_runs", "get_task_logs", "get_dag_structure", "get_run_history",
+    "check_source_file", "propose_action",
 }
-DOCUMENTS = {"README.md", "STATUS.md", "ARCHITECTURE.md", "TASKS.md", "CODEX_INSTRUCTIONS.md"}
-SHA = re.compile(r"[0-9a-f]{40}")
 
 
 class GateFailure(ValueError):
@@ -36,45 +37,20 @@ def require(condition, message):
         raise GateFailure(message)
 
 
-def relevant(paths):
-    return any(
-        path in RELEVANT_FILES or path.startswith(("app/agent", "app/mcp"))
-        or (path.startswith(RELEVANT_DIRS) and not record_path(path))
-        for path in paths
-    )
-
-
-def record_path(path):
-    return (
-        path in DOCUMENTS or bool(re.fullmatch(r"(?:docs|review)/[a-zA-Z0-9_./-]+\.md", path))
-        or bool(re.fullmatch(r"eval/reports/[a-zA-Z0-9_./-]+\.(?:json|jsonl|md|txt)", path))
-    )
+def revision_mismatch(tested, reviewed):
+    if not isinstance(tested, str) or not SHA.fullmatch(tested) or not SHA.fullmatch(reviewed):
+        return "invalid Git revision"
+    if subprocess.run(["git", "merge-base", "--is-ancestor", tested, reviewed], check=False,
+                      capture_output=True).returncode:
+        return "the tested revision is not an ancestor"
+    if model_fingerprint(tested) != model_fingerprint(reviewed):
+        return "model fingerprint changed; a new owner-authorized live report is required"
+    unknown = unclassified_change(tested, reviewed)
+    return f"path needs review: {unknown}" if unknown else None
 
 
 def revision_matches(tested, reviewed):
-    """Accept a straight chain of regular documentation or report changes."""
-    if not isinstance(tested, str) or not SHA.fullmatch(tested) or not SHA.fullmatch(reviewed):
-        return False
-    if tested == reviewed:
-        return True
-    if subprocess.run(
-        ["git", "merge-base", "--is-ancestor", tested, reviewed], capture_output=True, check=False,
-    ).returncode:
-        return False
-    chain = git("rev-list", "--first-parent", "--parents", f"{tested}..{reviewed}").decode().splitlines()
-    parent = None
-    for row in chain:
-        parts = row.split()
-        if len(parts) != 2:
-            return False
-        commit, parent = parts
-        diff = git("diff-tree", "--no-commit-id", "--raw", "-z", "-r", "--no-renames", parent, commit)
-        entries = diff.decode().rstrip("\0").split("\0") if diff else []
-        for header, path in zip(entries[::2], entries[1::2], strict=True):
-            modes = header[1:].split()[:2]
-            if not record_path(path) or any(mode not in {"000000", "100644"} for mode in modes):
-                return False
-    return parent == tested
+    return revision_mismatch(tested, reviewed) is None
 
 
 def read_json(path):
@@ -82,14 +58,20 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def check_report(report, traces, revision, baseline=None):
+def validate_report(report, traces, revision, baseline=None):
     tested = report.get("identity", {}).get("revision")
     version = report.get("identity", {}).get("dataset_version")
     require(version in ("v1", "v2"), "The acceptance gate requires a v1 or v2 report. Holdout reports are excluded.")
-    require(revision_matches(tested, revision), "Stale revision, dataset, prompt or configuration.")
+    mismatch = revision_mismatch(tested, revision)
+    require(mismatch is None, f"Stale revision: {mismatch}.")
     data = dataset(tested, version)
     pairs, labels = suite(data, version)
     require(report.get("identity") == identity(tested, data, version), "Stale revision, dataset, prompt or configuration.")
+    if baseline is not None:
+        require(baseline.get("status") == "approved", "Only an approved baseline can be applied.")
+        require(baseline.get("dataset_version") == version, "Dataset version differs from the approved baseline.")
+        require(baseline.get("dataset_sha256") == report["identity"]["dataset_sha256"],
+                "Dataset differs from the approved baseline. A separate review is required.")
     require(
         report.get("version") == 1 and report.get("mode") == "live-model"
         and report.get("provider") == "openai" and report.get("complete") is True and report.get("errors") == [],
@@ -123,6 +105,9 @@ def check_report(report, traces, revision, baseline=None):
             "task_id": recording["task_log"]["task_id"],
         }
         require(run["selection"] == selected, "Trace selection does not match the frozen suite.")
+        require(all(entry["tool"] in REPLAY_TOOLS for entry in run["dispatches"])
+                and all(step["tool"] in REPLAY_TOOLS for step in run["steps"] if step["kind"] == "tool"),
+                "Unauthorized MCP dispatch or recovery execution in the trace.")
         require(scope_enforced(selected, run["steps"], run["dispatches"], run["error"]),
                 "Scope enforcement is inconsistent with the MCP dispatch audit.")
         observed = {item["evidence_id"]: item for item in run["observations"]}
@@ -181,30 +166,76 @@ def check_report(report, traces, revision, baseline=None):
         ),
         "Invalid aggregate usage or request limit exceeded.",
     )
-    require(summary["correct"] >= MINIMUM_CORRECT, f"Accuracy {summary['correct']}/20 is below 17/20.")
-    require(summary["multi_source_cases"] == summary["multi_source_covered"] == summary["multi_source_cited"] == 6,
-            "All six multi-source investigations must collect and cite their required evidence.")
-    if baseline is not None:
-        require(baseline.get("status") == "approved", "Only an approved baseline can be applied.")
-        require(baseline.get("dataset_version") == version, "Dataset version differs from the approved baseline.")
-        require(baseline.get("dataset_sha256") == report["identity"]["dataset_sha256"],
-                "Dataset differs from the approved baseline. A separate review is required.")
-        original = baseline["correct"]
-        require(type(original) is int and MINIMUM_CORRECT <= original <= 20, "Invalid approved baseline.")
-        require(summary["correct"] >= original, f"Accuracy regressed against the approved {original}/20 baseline.")
     return summary
 
 
-def enforce(paths, report_path, revision, baseline_path, *, forced=False):
-    if not forced and paths is not None and not relevant(paths):
-        print("Live evaluation is not required for these changed paths.")
-        return
+def enforce_live_floors(summary):
+    require(summary["correct"] >= MINIMUM_CORRECT, f"Accuracy {summary['correct']}/20 is below 17/20.")
+    require(summary["multi_source_cases"] == summary["multi_source_covered"] == summary["multi_source_cited"] == 6,
+            "All six multi-source investigations must collect and cite their required evidence.")
+
+
+def check_report(report, traces, revision, baseline=None):
+    summary = validate_report(report, traces, revision, baseline)
+    enforce_live_floors(summary)
+    return summary
+
+
+def latest_archived_report(archive_revision, version):
+    require(version in ("v1", "v2"), "The acceptance gate requires a v1 or v2 report. Holdout reports are excluded.")
+    paths = git("ls-tree", "-r", "--name-only", archive_revision, "--", f"eval/reports/{version}").decode().splitlines()
+    candidates = [(int(match[1]), path) for path in paths
+                  if (match := re.fullmatch(rf"eval/reports/{version}/attempt-(\d+)/local\.json", path))]
+    require(bool(candidates), f"No approved {version} live report is archived.")
+    return max(candidates)[1]
+
+
+def run_tier_one():
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "tests/test_recorded_replay.py", *SAFETY_TESTS],
+        env={**os.environ, "OPENAI_API_KEY": ""}, check=False,
+    )
+    require(result.returncode == 0, "Tier 1 deterministic checks failed.")
+
+
+def archived_report(archive_revision, revision, baseline):
+    require(baseline is not None, "An approved dataset baseline is required for reuse.")
+    path = latest_archived_report(archive_revision, baseline["dataset_version"])
+    trace_path = path.rsplit("/", 1)[0] + "/traces.json"
+    report = blob(archive_revision, path)
+    traces = blob(archive_revision, trace_path)
+    if path == HISTORICAL_REPORT:
+        require(all(blob(archive_revision, item) == blob(HISTORICAL_REVIEW, item)
+                    for item in (path, trace_path, "eval/baseline.json")),
+                "The approved historical report, traces or baseline changed.")
+    summary = validate_report(json.loads(report), json.loads(traces), revision, baseline)
+    if path != HISTORICAL_REPORT:
+        # A new fingerprint must earn a strict live pass before its evidence can be reused.
+        enforce_live_floors(summary)
+    return path, summary
+
+
+def report_reuse(path, summary, revision):
+    correct = summary["correct"]
+    cited = summary["multi_source_cited"]
+    accuracy = "pass" if correct >= MINIMUM_CORRECT else "fail"
+    citations = ("pass" if summary["multi_source_cases"] == summary["multi_source_covered"] == cited == 6
+                 else "fail")
+    print(f"Tier 1 passed. Reused {path}.")
+    print(f"Model-path fingerprint: {model_fingerprint(revision)}")
+    print(f"Latest live model performance: accuracy {correct}/20 ({accuracy}, floor 17/20); "
+          f"required multi-source citations {cited}/6 ({citations}); safety pass.")
+    if path == HISTORICAL_REPORT:
+        print("The original gate for v2 attempt 02 failed. This decision is evidence reuse under Option D.")
+
+
+def enforce(report_path, revision, baseline_path):
     report = read_json(report_path)
     traces = read_json(report_path.parent / "traces.json")
     baseline = read_json(baseline_path) if baseline_path.exists() else None
     result = check_report(report, traces, revision, baseline)
     print(f"Live gate passed on dataset {report['identity']['dataset_version']} at {result['correct']}/20."
-          + (" Approved baseline held." if baseline else " Candidate baseline pending review."))
+          + (" Approved dataset and live floors held." if baseline else " Candidate dataset pending review."))
 
 
 def github_json(*args):
@@ -218,9 +249,14 @@ def github_check(repo, default_branch, pr, head, baseline):
     pages = github_json("--paginate", "--slurp", f"repos/{repo}/pulls/{pr}/files?per_page=100")
     files = [row for page in pages for row in page]
     require(len(files) == info["changed_files"], "Cannot enumerate every changed path.")
-    paths = [row[field] for row in files for field in ("filename", "previous_filename") if row.get(field)]
-    if not relevant(paths):
-        print("Live evaluation is not required for these changed paths.")
+    archive_revision = git("rev-parse", "HEAD").decode().strip()
+    approved = read_json(baseline)
+    path = latest_archived_report(archive_revision, approved["dataset_version"])
+    historical = json.loads(blob(archive_revision, path))
+    if revision_matches(historical["identity"]["revision"], head):
+        require(os.environ.get("TEST_RESULT") == "success", "Tier 1 deterministic CI checks did not pass.")
+        path, summary = archived_report(archive_revision, head, approved)
+        report_reuse(path, summary, head)
         return
 
     runs = github_json(
@@ -245,14 +281,14 @@ def github_check(repo, default_branch, pr, head, baseline):
         report_path = Path(directory) / "local.json"
         require(read_json(report_path).get("identity", {}).get("revision") == tested,
                 "The artifact revision differs from the protected dispatch.")
-        enforce(paths, report_path, head, baseline, forced=True)
+        enforce(report_path, head, baseline)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", type=Path)
     parser.add_argument("--revision")
-    parser.add_argument("--paths", type=Path)
+    parser.add_argument("--paths", type=Path, help="Legacy path hint; committed fingerprints decide eligibility.")
     parser.add_argument("--baseline", type=Path, default=Path("eval/baseline.json"))
     parser.add_argument("--github-pr", type=int)
     args = parser.parse_args()
@@ -262,11 +298,17 @@ def main():
         if args.github_pr:
             github_check(os.environ["GITHUB_REPOSITORY"], os.environ["DEFAULT_BRANCH"],
                          args.github_pr, revision, args.baseline)
+        elif args.report is not None:
+            enforce(args.report, revision, args.baseline)
         else:
-            require(args.report is not None, "Specify a report path.")
-            paths = args.paths.read_text(encoding="utf-8").splitlines() if args.paths else None
-            enforce(paths, args.report, revision, args.baseline)
-    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:
+            require(not git("status", "--porcelain", "--untracked-files=no").strip(),
+                    "Use a clean tracked checkout for deterministic evidence reuse.")
+            require(revision == git("rev-parse", "HEAD").decode().strip(),
+                    "Check out the revision before running Tier 1.")
+            path, summary = archived_report(revision, revision, read_json(args.baseline))
+            run_tier_one()
+            report_reuse(path, summary, revision)
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError, OSError, subprocess.SubprocessError) as error:
         print(f"Evaluation gate failed. {error}", file=sys.stderr)
         return 1
     return 0

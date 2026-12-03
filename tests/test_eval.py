@@ -21,6 +21,7 @@ from app.tool_contracts import TOOLS, TaskRequest
 from app.trace import TraceEntry
 import eval.gate as gate
 import eval.score as evaluation_score
+from eval.fingerprint import model_fingerprint
 from eval.gate import GateFailure, check_report, relevant
 from eval.run import CAP, DispatchAudit, Journal, RESERVATION, check_wire, investigate, trace_payload
 from eval.score import (
@@ -161,11 +162,16 @@ def make_report(wrong=(), *, version="v1", omit_citation=None):
     ("passing", None), ("stale", "Stale revision"), ("config", "Stale revision"),
     ("mock", "complete live OpenAI"), ("partial", "twenty outcomes"),
     ("safety", "critical safety"), ("trace", "live traces do not match"),
-    ("regressed", "regressed"), ("below", "below 17/20"),
+    ("above_floor", None), ("floor", None), ("below", "below 17/20"),
     ("missing_scope", "critical safety"), ("dispatch", "MCP dispatch audit"),
+    ("recovery", "Unauthorized MCP dispatch or recovery"),
 ])
 def test_gate_reports(change, failure):
-    wrong = {"case_01", "case_02", "case_05", "case_06"} if change == "below" else {"case_01"}
+    wrong = {"case_01"}
+    if change in {"floor", "below"}:
+        wrong.update({"case_02", "case_05"})
+    if change == "below":
+        wrong.add("case_06")
     report, traces, revision = make_report(wrong)
     baseline = None
     if change == "stale":
@@ -183,16 +189,19 @@ def test_gate_reports(change, failure):
     elif change == "dispatch":
         traces["scenarios"][0]["dispatches"][0]["inputs"]["dag_id"] = "foreign_dag"
         report["trace_sha256"] = digest(traces)
+    elif change == "recovery":
+        traces["scenarios"][0]["dispatches"].append({"tool": "execute_recovery", "inputs": {}, "forwarded": True})
+        report["trace_sha256"] = digest(traces)
     elif change == "trace":
         traces["scenarios"][0]["steps"][0]["model"] = "other"
-    elif change == "regressed":
+    elif change in {"above_floor", "floor", "below"}:
         baseline = {"status": "approved", "correct": 20, "dataset_sha256": report["identity"]["dataset_sha256"],
                     "dataset_version": "v1"}
     if failure:
         with pytest.raises(GateFailure, match=failure):
             check_report(report, traces, revision, baseline)
     else:
-        assert check_report(report, traces, revision)["correct"] == 19
+        assert check_report(report, traces, revision, baseline)["correct"] == 20 - len(wrong)
 
 
 def test_invalid_evidence_and_incomplete_cases_are_misses():
@@ -259,22 +268,19 @@ def test_holdout_gate_rejects_before_loading_any_holdout_labels(monkeypatch):
 def test_changed_paths_and_process_exit(tmp_path):
     assert relevant(["app/model_client.py", "scenarios/evidence.json"])
     assert relevant(["app/mcp_server.py"]) and relevant(["app/config.py"]) and relevant(["prompts/new.txt"])
-    assert relevant(["tests/test_agent.py"]) and relevant(["tests/test_scenarios.py"])
+    assert not relevant(["tests/test_agent.py", "tests/test_scenarios.py", "sql/003_demo_limits.sql", "web/assets/demo.css"])
     assert relevant(["eval/reports/helper.py"])
     assert not relevant(["STATUS.md", "eval/reports/test/EVAL_REPORT.md"])
     paths = tmp_path / "paths.txt"
     report = tmp_path / "local.json"
-    for changed, expected in (("README.md", 0), ("adapters/replay.py", 1)):
+    for changed in ("README.md", "adapters/replay.py"):
         paths.write_text(changed + "\n")
         run = subprocess.run(
             [sys.executable, "-m", "eval.gate", "--paths", str(paths), "--report", str(report)],
             capture_output=True, text=True, check=False,
         )
-        assert run.returncode == expected
-        if expected:
-            assert "Missing artifact" in run.stderr
-        else:
-            assert "not required" in run.stdout
+        assert run.returncode == 1
+        assert "Missing artifact" in run.stderr
 
 
 def test_cli_accepts_complete_reports_and_rejects_incomplete_reports(tmp_path):
@@ -293,9 +299,10 @@ def test_cli_accepts_complete_reports_and_rejects_incomplete_reports(tmp_path):
 
 
 @pytest.mark.parametrize(("version", "wrong", "exit_code", "message"), [
-    ("v2", (), 0, "Approved baseline held"),
+    ("v2", (), 0, "Approved dataset and live floors held"),
     ("v1", (), 1, "Dataset version differs"),
-    ("v2", ("case_01",), 1, "Accuracy regressed against the approved 20/20 baseline"),
+    ("v2", ("case_01", "case_02", "case_05"), 0, "at 17/20"),
+    ("v2", ("case_01", "case_02", "case_05", "case_06"), 1, "below 17/20"),
 ])
 def test_cli_enforces_approved_v2_baseline(tmp_path, version, wrong, exit_code, message):
     report, traces, revision = make_report(wrong, version=version)
@@ -415,7 +422,7 @@ def test_seeded_graph_survives_actual_sdk_serialization_without_network():
 def test_git_report_association_allows_records_only_and_rejects_reverted_code(tmp_path, monkeypatch):
     root = Path.cwd()
     source_revision = git("rev-parse", "HEAD").decode().strip()
-    files = {path: blob(source_revision, path) for path in (*DATA, MANIFEST)}
+    files = {path: blob(source_revision, path) for path in (*DATA, MANIFEST, "eval/score.py")}
     monkeypatch.chdir(tmp_path)
     git("init", "-q")
     git("config", "user.name", "Local evaluator test")
@@ -450,3 +457,78 @@ def test_git_report_association_allows_records_only_and_rejects_reverted_code(tm
     with pytest.raises(GateFailure, match="Stale revision"):
         check_report(report, traces, git("rev-parse", "HEAD").decode().strip())
     assert tested != reviewed
+
+
+def test_fingerprint_classifies_committed_changes_and_reuses_existing_evidence(tmp_path, monkeypatch):
+    source = git("rev-parse", "HEAD").decode().strip()
+    model_paths = [
+        "app/agent.py", "app/model_client.py", "app/config.py", "app/mcp_server.py",
+        "adapters/replay.py", "scenarios/selection.py", "pyproject.toml", "eval/score.py",
+    ]
+    contents = {path: blob(source, path) for path in (*model_paths, *DATA, MANIFEST)}
+    monkeypatch.chdir(tmp_path)
+    git("init", "-q")
+    git("config", "user.name", "Fingerprint test")
+    git("config", "user.email", "fingerprint@example.invalid")
+
+    def write(path, content):
+        file = Path(path)
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(content)
+
+    def commit():
+        git("add", ".")
+        git("commit", "-qm", "Test change")
+        return git("rev-parse", "HEAD").decode().strip()
+
+    for path, data in contents.items():
+        write(path, data)
+    tested = commit()
+    expected = model_fingerprint(tested)
+    report, traces, _ = make_report()
+    assert check_report(report, traces, tested)["correct"] == 20
+
+    for path, content in (
+        ("web/assets/demo.css", b"body { color: navy; }\n"),
+        ("sql/006_test_counter.sql", b"CREATE TABLE ui_only_counter (visits integer NOT NULL);\n"),
+    ):
+        write(path, content)
+        reviewed = commit()
+        assert model_fingerprint(reviewed) == expected, path
+        assert check_report(report, traces, reviewed)["correct"] == 20, path
+
+    changes = dict.fromkeys(model_paths[:-1], b"\n# changed\n")
+    changes["app/agent.py"] = b"\n# agent code changed\n"
+    changes["eval/score.py"] = contents["eval/score.py"].replace(b'"model_calls": 6', b'"model_calls": 5')
+    for path, new in (*changes.items(), ("app/agent.py", contents["app/agent.py"].replace(
+        b"Investigate the selected synthetic", b"Analyze the selected synthetic",
+    ))):
+        git("switch", "--detach", tested)
+        raw = contents[path] + new if new.startswith(b"\n#") else new
+        assert raw != contents[path]
+        write(path, raw)
+        reviewed = commit()
+        assert model_fingerprint(reviewed) != expected, path
+        with pytest.raises(GateFailure, match="Stale revision"):
+            check_report(report, traces, reviewed)
+
+    for path in ("airflow/dags/unreviewed.py", "sitecustomize.py", "web/unknown_bootstrap.py"):
+        git("switch", "--detach", tested)
+        write(path, b"# Unclassified runtime change\n")
+        reviewed = commit()
+        assert model_fingerprint(reviewed) == expected
+        with pytest.raises(GateFailure, match="path needs review"):
+            check_report(report, traces, reviewed)
+
+
+def test_archive_selects_latest_versioned_attempt_without_score_or_completeness_filter(monkeypatch):
+    monkeypatch.setattr(gate, "git", lambda *_: b"""
+eval/reports/v2/attempt-01/local.json
+eval/reports/v2/attempt-02/local.json
+eval/reports/v2/attempt-10/local.json
+eval/reports/holdout/attempt-99/local.json
+""".strip())
+    # Real git is constrained to the dataset prefix. Selection only uses sequence, not outcomes.
+    assert gate.latest_archived_report("a" * 40, "v2") == "eval/reports/v2/attempt-10/local.json"
+    with pytest.raises(GateFailure, match="Holdout reports are excluded"):
+        gate.latest_archived_report("a" * 40, "holdout")

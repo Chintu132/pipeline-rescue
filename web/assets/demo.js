@@ -63,12 +63,9 @@ function showNotice(text, error = false) {
 }
 
 function paintContext() {
-  const {mode, dataset, metrics, allowance} = state.context;
+  const {mode, dataset, allowance} = state.context;
   $("adapter-label").textContent = mode === "airflow" ? "Airflow sandbox" : "Replay mode";
   $("dataset-label").textContent = "Dataset " + dataset;
-  $("acceptance-value").textContent = metrics.acceptance.correct + " / " + metrics.acceptance.cases;
-  $("acceptance-detail").textContent = "Dataset v2 · " + metrics.acceptance.citations + " required multi-source citations";
-  $("holdout-value").textContent = metrics.holdout.correct + " / " + metrics.holdout.cases;
   $("model-state").textContent = allowance.live_available ? "Live AI available" : "Recorded fallback";
   const micros = value => "$" + (value / 1e6).toFixed(4);
   $("budget-state").textContent = allowance.live_available

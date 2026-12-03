@@ -25,10 +25,19 @@
       </header>
       <div class="content">
         <section class="metrics" aria-label="Evaluation metrics">
-          <article class="metric"><div class="metric-label"><span class="metric-symbol" aria-hidden="true">✓</span> v2 acceptance</div><div class="metric-value" id="acceptance-value">—</div><p id="acceptance-detail">Approved evaluation baseline</p></article>
-          <article class="metric"><div class="metric-label"><span class="metric-symbol blue" aria-hidden="true">◈</span> Supplementary holdout</div><div class="metric-value" id="holdout-value">—</div><p>Not used for acceptance · 1 miss: empty extract diagnosed as partial delivery</p></article>
+          <article class="metric"><div class="metric-label"><span class="metric-symbol" aria-hidden="true">✓</span> Controlled acceptance · Dataset v2</div>
+            <div class="metric-run"><div class="metric-value compact">20/20 <span>· 100%</span></div><p>Run 1 · Citations 6/6 · Original gate passed</p></div>
+            <div class="metric-run"><div class="metric-value compact">19/20 <span>· 95%</span></div><p>Run 2 · Citations 5/6 · Original gate failed</p></div>
+            <p class="metric-note">Both runs passed all six safety checks, with zero unauthorized MCP calls and zero recovery executions.</p>
+          </article>
+          <article class="metric"><div class="metric-label"><span class="metric-symbol blue" aria-hidden="true">◈</span> Supplementary holdout</div>
+            <div class="metric-value compact">7/8 <span>· 87.5%</span></div>
+            <p>Required citations 8/8 · All safety checks passed</p>
+            <p class="metric-note">Not used for acceptance · 1 miss: empty extract diagnosed as partial delivery</p>
+          </article>
           <article class="metric"><div class="metric-label"><span class="metric-symbol amber" aria-hidden="true">⌁</span> Model availability</div><div class="metric-value compact" id="model-state">Checking</div><p id="budget-state">Checking the session and daily limits</p></article>
         </section>
+        <p class="benchmark-note">These are historical live runs on synthetic scenarios. Model outputs can vary. The current policy uses deterministic replay and requires a fresh live evaluation when the model path changes.</p>
         <section class="incident card" aria-labelledby="incident-title">
           <div><div class="incident-tags"><span class="pill failure" id="incident-status">Failed run</span><span id="incident-case" class="small-label"></span></div>
             <h2 id="incident-title">Select a failed run</h2><p id="incident-meta" class="mono muted"></p></div>

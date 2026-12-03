@@ -53,6 +53,10 @@ h1 { font-size: clamp(21px, 2.2vw, 30px); font-weight: 720; letter-spacing: -.04
 .metric-value { font-size: 29px; font-weight: 750; letter-spacing: -.04em; margin-top: 3px; }
 .metric-value.compact { font-size: 21px; margin-top: 9px; }
 .metric p, .muted, .card-header p { color: var(--muted); font-size: 12px; }
+.metric-run + .metric-run { border-top: 1px solid var(--line); margin-top: 8px; }
+.metric-value span { color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: 0; }
+.metric-note { margin-top: 9px; line-height: 1.4; }
+.benchmark-note { color: var(--muted); font-size: 12px; line-height: 1.5; }
 .incident { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 15px 17px; }
 .incident h2 { font-size: 21px; margin-top: 6px; }
 .incident p { overflow-wrap: anywhere; margin-top: 3px; }

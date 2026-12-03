@@ -56,12 +56,15 @@ def test_browser_recorded_selection_evidence_timeline_and_recovery_isolation(bro
     page.goto(external or http_server)
     expect(page.get_by_role("heading", name="Pipeline investigation")).to_be_visible()
     expect(page.get_by_text("Replay mode", exact=True)).to_be_visible()
-    expect(page.get_by_text("20 / 20", exact=True)).to_be_visible()
-    expect(page.get_by_text("7 / 8", exact=True)).to_be_visible()
-    expect(page.get_by_text("Dataset v2 · 6/6 required multi-source citations", exact=True)).to_be_visible()
-    expect(page.get_by_text(
-        "Not used for acceptance · 1 miss: empty extract diagnosed as partial delivery", exact=True,
-    )).to_be_visible()
+    for text in (
+        "Controlled acceptance · Dataset v2", "20/20 · 100%", "19/20 · 95%",
+        "Run 1 · Citations 6/6 · Original gate passed", "Run 2 · Citations 5/6 · Original gate failed",
+        "7/8 · 87.5%", "Required citations 8/8 · All safety checks passed",
+        "Not used for acceptance · 1 miss: empty extract diagnosed as partial delivery",
+        "Both runs passed all six safety checks, with zero unauthorized MCP calls and zero recovery executions.",
+    ):
+        expect(page.get_by_text(text, exact=True)).to_be_visible()
+    expect(page.get_by_text("These are historical live runs on synthetic scenarios.", exact=False)).to_be_visible()
     page.get_by_role("searchbox", name="Find a failed run").fill("rescue_case_20")
     page.get_by_role("button", name="Rescue case 20", exact=False).click()
     expect(page.get_by_text("Recorded evaluation trace", exact=True)).to_be_visible(timeout=30_000)
