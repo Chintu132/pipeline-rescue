@@ -6,7 +6,7 @@
 
 Use one Render Docker web service and one dedicated Neon PostgreSQL database in nearby regions. Serve the app from the existing image on port `8000` and configure Render's `PORT` value to match. PostgreSQL holds the persistent application state. Include neither the Airflow containers nor the Airflow credentials. Begin with the v2 replay adapter and the server's model key unset.
 
-After separate authorization, use an existing private source connection or a private registry with a read credential. If deploying a prebuilt image, build for `linux/amd64` and use an immutable digest. A private image delivery path avoids requiring a public repository. The first deployment can use one service and no extra workers, caches or fixed IP purchases. [Render web services](https://render.com/docs/web-services) · [Deploying an existing image](https://render.com/docs/deploying-an-image)
+For the approved rollout, the owner connects Render to the published `pipeline-rescue` repository only. Select the Docker runtime and Free instance, disable auto-deploy and manually deploy the reviewed `main` SHA. The rollout uses one app service and one database. [Render web services](https://render.com/docs/web-services)
 
 ### Cost estimate
 
@@ -28,7 +28,8 @@ Prices and limits were checked on 2026-12-03. Recheck plans, private-registry qu
 | `PIPELINE_RESCUE_ADAPTER` | `replay` |
 | `PIPELINE_RESCUE_DATASET` | `v2` |
 | `PORT` | `8000` to match the image command |
-| `DATABASE_URL` | Secret direct connection string for the dedicated demo database and scoped role. Use TLS with server verification where supported, preferably `sslmode=verify-full`. |
+| `FORWARDED_ALLOW_IPS` | Set to `*` on the approved Render service only, after confirming that the application port receives public requests exclusively through Render's load balancer. |
+| `DATABASE_URL` | Owner-entered secret for the dedicated demo role. Use the direct Neon connection string with `sslmode=verify-full&sslrootcert=system`. |
 | `OPENAI_API_KEY` | Leave unset for a public recorded demo. Keep credentials in the host secret store if live access is later approved. |
 | `OPENAI_MODEL` | `gpt-6-luna` for separately approved live use. |
 | `PIPELINE_RESCUE_DEMO_SESSION_USD`, `PIPELINE_RESCUE_DEMO_DAILY_USD` | Leave unset for recorded mode. Both must be set to positive owner-approved limits to enable live use. |
@@ -39,7 +40,7 @@ Use a separate database and role that can create and own the app tables in the d
 
 ## HTTPS, sessions and abuse prevention
 
-- Use the provider's managed HTTPS endpoint. The app uses the request scheme to set the session cookie's `Secure` flag. Verify that scheme propagation through the actual TLS proxy is correct and that `Secure`, `HttpOnly` and `SameSite=Strict` are on the hosted cookie. Trust forwarded headers only from the verified proxy or socket. Do not set a wildcard trust value on an origin clients can reach directly. Treat an insecure hosted cookie as a release blocker. [Render web services](https://render.com/docs/web-services) · [Uvicorn proxy settings](https://uvicorn.dev/settings/)
+- Use Render's managed HTTPS endpoint. Render terminates TLS before forwarding HTTP to the application. The app uses the forwarded scheme to set its `Secure` cookie flag. The CP3 rollout sets `FORWARDED_ALLOW_IPS=*` only for the Render service behind the verified load balancer. Never use this value on a directly reachable origin or a local test server. Confirm the hosted cookie has `Secure`, `HttpOnly` and `SameSite=Strict`, and confirm that plain HTTP redirects to HTTPS. An insecure cookie or unverified proxy boundary blocks release. [Render web services](https://render.com/docs/web-services) · [Uvicorn proxy settings](https://uvicorn.dev/settings/)
 - Hosted mode disables `/docs`, `/redoc` and `/openapi.json`. Native local development retains them. This reduces public surface area and discoverability. It does not replace authorization on the actual endpoints. [FastAPI OpenAPI settings](https://fastapi.tiangolo.com/tutorial/metadata/#openapi-url)
 - Public recorded mode serves only synthetic evidence and read-only recorded diagnoses. The anonymous demo cookie scopes incidents and proposals within the API. It does not establish an account identity. Do not put customer or employee data in the app or database.
 - Start access with an approved review audience. A public recorded demo still consumes CPU, database connections and bandwidth. Monitor rates and errors. Arrange provider or edge rate limits for repeated session creation and expensive routes before opening to broad traffic if needed. For any later live-model release, require an approved access control in front of the origin, prevent bypass around it and keep the provider key limited to a dedicated project. The current app has no login or per-IP rate limiter.
@@ -50,7 +51,9 @@ Use a separate database and role that can create and own the app tables in the d
 
 1. Obtain release and operations approval for the exact commit, hosting and any spend. Run the full tests, the focused reuse gate, the local Docker/browser checks and the image-isolation check from that commit. Save the commit and image digest together.
 2. Create the approved database with the scoped demo role and store its TLS connection string in the host settings. Confirm retention and restore options. No Airflow credentials, evaluation labels, provider captures or private notes belong in the runtime.
-3. Create one Render web service from the reviewed image. Use the approved digest, set `PORT=8000`, set `/health` as the health check, and keep the provider key absent. Avoid auto-deploying a mutable release tag. [Render image requirements](https://render.com/docs/deploying-an-image) · [Render health checks](https://render.com/docs/health-checks)
+3. Before provisioning the web service, run the CP3 low-resource local check at 0.1 CPU and 512 MiB. Test the browser and API and time the evidence and recorded views for three incidents. Stop if any evidence load takes over 15 seconds or the container is OOM-killed. Restore the local app's normal limits afterwards.
+4. The owner creates one Free Docker web service from the reviewed GitHub repository, turns off auto-deploy and sets `/health` as the health check. Enter the server settings above and deploy the reviewed SHA manually. Leave the model key and both USD caps unset. If the provider requires a payment method, a paid plan or extra spending, stop for owner approval. [Render health checks](https://render.com/docs/health-checks)
+5. If the deployment logs show a database TLS or certificate error, the owner may use the CP3-approved fallback to Neon's direct connection string with `sslmode=require&channel_binding=require`. Record the mode used. This fallback encrypts the connection with channel binding and does not perform the same hostname verification as `verify-full`. [Neon secure connections](https://neon.com/docs/connect/connect-securely)
 
 ### Verification and release decision
 
