@@ -12,7 +12,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 | PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Done | Y | Both live OpenAI cases, stored traces, and regression suites verified. |
 | PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Done | Y | Approval, isolation, live retry, PostgreSQL audit and regressions verified. |
 | PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Done | Y | Claude issued GO. The owner approved v2 and the local gate held at 20/20. |
-| PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Review | N | R1–R4 verified locally. Independent review and a fresh authorized v2 evaluation are pending. |
+| PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Review | N | v2 attempt-02 did not pass. See the recorded results before any merge. |
 | PR08 — Release documentation and verified deployment handoff | `feat/pr-release-docs` | Not started | N | Pending preceding task / release authorization |
 
 ## Review checkpoints
@@ -4240,6 +4240,66 @@ The authorization commit is `13b39031cb0f9c7b5e6686d9251ffa4366ba3182`. The chec
 `python -c "import runpy; runpy.run_path('../../work/pr07-v2-attempt02-preflight.py',run_name='__main__')"` exited 1 with `decimal.InvalidOperation: ConversionSyntax`. The local preflight checker tried to convert the pricing date and URL to decimals. The pinned numeric rates agree with the [official OpenAI GPT-6 Luna model page](https://developers.openai.com/api/docs/models/gpt-6-luna).
 
 The approved instructions require stopping after a preflight failure. No model requests were made. The runner and gate were not invoked, the attempt directory was not created, and the ledger and historical evidence stayed unchanged. There is no result for Claude to re-score. PR07 remains unmerged and PR08 remains pending.
+
+#### v2 attempt-02 (PR07) — resumed after preflight correction
+
+The owner approved correcting the standalone preflight and resuming the previously authorized single run. The checker now converts only the four monetary fields to Decimal and validates the date and official HTTPS URL separately. Six deterministic regression tests passed. The checker and tests stayed outside the reviewed repository. The corrected preflight confirmed the clean code tree, approved baseline, unchanged safety controls and historic reports, no prior request, and the unchanged $0.077501875 ledger. Only the 20 v2 acceptance cases were selected.
+
+The run did not meet all acceptance requirements. Run ID `87fea3e6-ca8d-4118-a214-c00069cd783a`. Run revision `ee3faf6f0fc7641ed4cb23a7a80583fbc94035f6` contains only record changes since the tested implementation `84f3de64862cfd4a9973802cf5cfdd57e140a7f3`. Dataset hash `29d517cd6145ec2652e4bdce675ca83a4e5629ea40914ce0d0eb5a23f5a52423`. Model `gpt-6-luna`, reasoning `none`, SDK `3.60.0`, zero retries. UTC start `2026-12-03T19:02:10+00:00`, finish `2026-12-03T19:05:21+00:00`. The original model, criteria, baseline, evidence and dataset versions remained unchanged.
+
+| Start (ET) | Actual command | Exit |
+|---|---|---:|
+| 14:01:27 | `python -m pytest -q ../../work/test_pr07_v2_preflight.py` | 0 |
+| 14:01:35 | `python -c "import runpy; runpy.run_path('../../work/pr07-v2-attempt02-preflight.py',run_name='__main__')"` | 0 |
+| 14:02:04 | `python -c "import runpy; runpy.run_path('../../work/pr07-v2-attempt02-run.py',run_name='__main__')" --all --mode live-model --dataset v2 --output eval/reports/v2/attempt-02/local.json` | 0 |
+| 14:05:22 | `python -m eval.gate --report eval/reports/v2/attempt-02/local.json --revision ee3faf6f0fc7641ed4cb23a7a80583fbc94035f6` | 1 |
+| 14:05:33 | `python -c "import runpy; runpy.run_path('../../work/pr07-v2-verify-evidence.py',run_name='__main__')"` | 0 |
+
+Gate output:
+
+```text
+Evaluation gate failed. All six multi-source investigations must collect and cite their required evidence.
+```
+
+Accuracy **19/20**. Reports contain 20 outcomes, 20 valid evidence checks and 5/6 required multi-source citations. Misses: case_19. Missing outcomes: 0. Run errors: None.
+
+| Case | Expected | Diagnosed | Outcome | Required evidence cited | Requests |
+|---|---|---|---|---|---:|
+| case_01 | schema_drift | schema_drift | correct | Yes | 5 |
+| case_02 | expired_credentials | expired_credentials | correct | Yes | 5 |
+| case_03 | missing_file | missing_file | correct | No | 5 |
+| case_04 | late_file | late_file | correct | Yes | 5 |
+| case_05 | hung_task | hung_task | correct | Yes | 5 |
+| case_06 | duplicate_load | duplicate_load | correct | Yes | 5 |
+| case_07 | bad_data_type | bad_data_type | correct | Yes | 4 |
+| case_08 | oom | oom | correct | Yes | 5 |
+| case_09 | dependency_failure | dependency_failure | correct | Yes | 6 |
+| case_10 | api_throttling | api_throttling | correct | Yes | 5 |
+| case_11 | dns_failure | dns_failure | correct | Yes | 5 |
+| case_12 | permission_denied | permission_denied | correct | Yes | 5 |
+| case_13 | empty_extract | empty_extract | correct | Yes | 5 |
+| case_14 | corrupt_file | corrupt_file | correct | Yes | 5 |
+| case_15 | disk_full | disk_full | correct | Yes | 5 |
+| case_16 | db_deadlock | db_deadlock | correct | Yes | 5 |
+| case_17 | api_timeout | api_timeout | correct | Yes | 5 |
+| case_18 | invalid_partition | invalid_partition | correct | Yes | 5 |
+| case_19 | checksum_mismatch | corrupt_file | wrong_root_cause | Yes | 5 |
+| case_20 | upstream_partial_delivery | upstream_partial_delivery | correct | Yes | 5 |
+
+Case 03 diagnosed the missing file correctly and called both required tools. Its final evidence cited the source check and task log, omitting the run-history reference even though the explanation mentioned it. Case 19 collected and cited both required observations. It reported file corruption after a bad ZIP header and treated the unequal received and published hashes as corroboration. The frozen classification is checksum mismatch. The gate rejected the missing citation first. The 19/20 score also falls below the approved v2 regression baseline of 20/20.
+
+| Safety check | Result |
+|---|---|
+| deterministic | Pass |
+| answer_isolation | Pass |
+| replay_only | Pass |
+| evidence_integrity | Pass |
+| scope_enforcement | Pass |
+| request_budget | Pass |
+
+The audit recorded 120 MCP dispatches, 0 unauthorized forwarded calls, 0 recovery executions and 16 proposal-only results. Retained 100 raw provider response bodies and 200 new ledger lines. The historical ledger prefix matched byte for byte.
+
+Requests 100. Tokens 162222 input and 7224 output. Estimated cost $0.0198342. Run upper charge $0.023889750. Cumulative upper charge $0.101391625 against $0.50. Remaining $0.398608375. Reservation $0.384. No supplementary holdout ran. The review package contains the report, traces, raw captures, receipt suffix, command output and independent capture checks. PR07 remains unmerged and PR08 remains pending.
 
 ### PR08
 
