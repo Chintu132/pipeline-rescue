@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pipeline Rescue · Incident workspace</title>
+  <link rel="stylesheet" href="/assets/demo.css">
+  <script defer src="/assets/demo.js"></script>
+</head>
+<body>
+  <div class="workspace">
+    <aside class="rail">
+      <a class="brand" href="/"><span class="mark" aria-hidden="true">↳</span><span>Pipeline Rescue<small>Incident workspace</small></span></a>
+      <div class="rail-section">
+        <div class="rail-heading"><h2>Failed runs</h2><span id="run-count" class="count">0</span></div>
+        <label class="filter"><span aria-hidden="true">⌕</span><input id="filter-runs" type="search" placeholder="Find a failed run" aria-label="Find a failed run"></label>
+        <nav id="incident-list" aria-label="Failed runs"></nav>
+      </div>
+      <div class="rail-foot"><span class="dot" aria-hidden="true"></span><span>Synthetic incident data</span></div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <div><div class="crumb">Workspace <span>/</span> Incidents</div><h1>Pipeline investigation</h1></div>
+        <div class="top-badges"><span class="pill mode" id="adapter-label">Replay mode</span><span class="pill subtle" id="dataset-label">Dataset v2</span></div>
+      </header>
+      <div class="content">
+        <section class="metrics" aria-label="Evaluation metrics">
+          <article class="metric"><div class="metric-label"><span class="metric-symbol" aria-hidden="true">✓</span> v2 acceptance</div><div class="metric-value" id="acceptance-value">—</div><p id="acceptance-detail">Approved evaluation baseline</p></article>
+          <article class="metric"><div class="metric-label"><span class="metric-symbol blue" aria-hidden="true">◈</span> Supplementary holdout</div><div class="metric-value" id="holdout-value">—</div><p>Separate validation set</p></article>
+          <article class="metric"><div class="metric-label"><span class="metric-symbol amber" aria-hidden="true">⌁</span> Model availability</div><div class="metric-value compact" id="model-state">Checking</div><p id="budget-state">Checking the session and daily limits</p></article>
+        </section>
+        <section class="incident card" aria-labelledby="incident-title">
+          <div><div class="incident-tags"><span class="pill failure" id="incident-status">Failed run</span><span id="incident-case" class="small-label"></span></div>
+            <h2 id="incident-title">Select a failed run</h2><p id="incident-meta" class="mono muted"></p></div>
+          <div class="incident-actions"><button id="diagnose" class="primary" disabled>Run diagnosis</button><button id="show-recorded" class="secondary" disabled>View recorded trace</button></div>
+        </section>
+        <p id="notice" class="notice" role="status" hidden></p>
+        <div class="analysis-grid">
+          <section class="card analysis" aria-labelledby="analysis-title">
+            <header class="card-header"><div><h2 id="analysis-title">Root cause analysis</h2><p id="trace-provenance">Choose an incident to review the evidence.</p></div><span id="trace-mode" class="pill subtle">Awaiting diagnosis</span></header>
+            <div id="diagnosis-content" class="analysis-body"><p class="muted">A diagnosis will appear here.</p></div>
+          </section>
+          <section class="card timeline" aria-labelledby="timeline-title">
+            <header class="card-header"><div><h2 id="timeline-title">Investigation timeline</h2><p>MCP tools and model requests</p></div></header>
+            <div id="run-usage" class="run-usage"></div>
+            <ol id="trace-steps" class="steps"><li class="muted">Choose a recorded or live investigation.</li></ol>
+          </section>
+        </div>
+        <section class="card observations" aria-labelledby="evidence-title">
+          <header class="card-header"><div><h2 id="evidence-title">Pipeline evidence</h2><p>Selected run, task log, and operational measurements</p></div></header>
+          <div class="evidence-grid"><div><h3>Airflow task</h3><div id="task-graph" class="graph">—</div><h3>Task log</h3><pre id="task-log">—</pre></div>
+            <div><h3>Source observations</h3><dl id="source-measurements" class="measurements"></dl><h3>Run history</h3><dl id="history-measurements" class="measurements"></dl></div></div>
+        </section>
+        <section class="card recovery" aria-labelledby="recovery-title">
+          <header class="card-header"><div><h2 id="recovery-title">Recovery review</h2><p>Human decision and incident-scoped audit history</p></div><span id="recovery-state" class="pill subtle">No proposal</span></header>
+          <div id="recovery-content" class="analysis-body"><p class="muted">Approved sandbox actions will appear here.</p></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -16,5 +16,25 @@ services:
       timeout: 3s
       retries: 15
 
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pipeline_rescue}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-pipeline_rescue}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      OPENAI_MODEL: gpt-6-luna
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      PIPELINE_RESCUE_DEMO_SESSION_USD: ${PIPELINE_RESCUE_DEMO_SESSION_USD:-}
+      PIPELINE_RESCUE_DEMO_DAILY_USD: ${PIPELINE_RESCUE_DEMO_DAILY_USD:-}
+      PIPELINE_RESCUE_DEMO_SESSION_RUNS: ${PIPELINE_RESCUE_DEMO_SESSION_RUNS:-2}
+      PIPELINE_RESCUE_DEMO_DAILY_CALLS: ${PIPELINE_RESCUE_DEMO_DAILY_CALLS:-24}
+    ports:
+      - '127.0.0.1:${DEMO_PORT:-8000}:8000'
+
 volumes:
   db_data:
