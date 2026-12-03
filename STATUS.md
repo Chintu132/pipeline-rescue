@@ -4509,6 +4509,22 @@ Prepared Google Cloud SDK 594.0.1 from the official checksum-verified Windows ar
 
 No cloud resources were provisioned and actual hosting cost remains $0. There is no hosted URL or hosted verification. The reusable privately deployed script, verification script, pricing and operating instructions are in the local CP3 Cloud Run handoff.
 
+### CP3 authorized Cloud Run provisioning progress
+
+The owner authorized creation of the dedicated Google Cloud project, linking the new billing account, and the recorded-only deployment from published commit `c5a6445ad2d182dd39a3a73121b9d4f335336a59`. The $1 monthly project alert and separate $1 Cloud Run spend cap are required before deployment. Private hosted verification comes before any public access.
+
+| Check | Actual result |
+|---|---|
+| `gcloud projects create portfolio-ai-lab --name=portfolio-ai-lab --no-enable-cloud-apis --quiet` | Exit 1. The requested project ID was already in use. |
+| Same create command using approved fallback ID `portfolio-ai-lab-pr-c5a6` | Exit 1. Google returned `FAILED_PRECONDITION`: `Callers must accept Terms of Service`. No project with that ID was visible afterward. |
+| `gcloud billing accounts list --format=json --quiet` | Exit 0. The signed-in CLI account still showed zero open billing accounts. No billing linkage was performed. |
+| Neon organization, project creation and project listing | The organization was Free. Created one `pipeline-rescue-demo` project with PostgreSQL 17 in AWS us-east-2. Create exit 0. A read-back confirmed the project. No paid Neon plan, unrelated service or credential output. |
+| `docker build --platform linux/amd64` from the clean published revision | Exit 0. Local tag `pipeline-rescue-cloud:c5a6445`, image ID `sha256:2a594d926791179cb72833377da9ee8aae76121654ba3be3b02528b79b19b332`. OCI revision label matches the full approved SHA. |
+| Isolated image inspection | Exit 0. Recorded v2 evidence is present. No provider key, model budget settings, local agent configuration, test files or private evaluation files. |
+| Budget and registry policy local validation | Offline previews passed. These tests made no cloud changes. The prepared cleanup policy retains the two newest Pipeline Rescue images and expires older matching versions after seven days. |
+
+Expected normal portfolio cost remains approximately $0 within existing free allowances. Google project creation, billing linkage, both spending controls and Artifact Registry configuration are pending. There is no Cloud Run service, hosted URL or hosted verification yet. No paid model calls. The owner needs to accept Google's terms in the console and verify that the already-created billing account is visible to the signed-in CLI identity. Reusable deployment, budget and verification scripts are in the local Cloud Run handoff.
+
 ## Live evaluation and deployment evidence
 
 The v1 attempts remain archived. The authorized v2 acceptance and supplementary holdout evidence is reported separately above. The owner approved v2 after Claude issued GO. The independently reviewed historical reports are preserved. Option D reuse evidence and review status are recorded above. Deployment remains pending.
