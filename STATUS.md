@@ -11,7 +11,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 | PR03 — Adapters and MCP tools | `feat/pr-mcp-tools` | Done | Y | Six tools verified over stdio against all 20 cases. Earlier regression tests passed. |
 | PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Done | Y | Both live OpenAI cases, stored traces, and regression suites verified. |
 | PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Done | Y | Approval, isolation, live retry, PostgreSQL audit and regressions verified. |
-| PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Blocked | N | Claude REVISE. Deterministic remediation verified. Owner approval required for one new live run. |
+| PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Blocked | N | Attempt 03 scored 16/20. Local gate failed. CP2 remains REVISE. |
 | PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Not started | N | Pending preceding task / release authorization |
 | PR08 — Release documentation and verified deployment handoff | `feat/pr-release-docs` | Not started | N | Pending preceding task / release authorization |
 
@@ -19,7 +19,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 
 | Project | CP1 Architecture | CP2 Local agent + eval | CP3 Release docs/demo |
 |---|---|---|---|
-| Pipeline Rescue | REVISE → amendments applied; owner authorized PR01 | REVISE. Remediation tested and awaiting approval for one live rerun. | Pending |
+| Pipeline Rescue | REVISE → amendments applied; owner authorized PR01 | Local gate failed. CP2 remains REVISE. | Pending |
 
 The owner supplied the CP1 review from Claude on 2026-12-01. Claude reviewed the planning files before the Git repository existed, so CP1 has no reviewed commit SHA. The approved plan is now in the local repository on `main` at `51d431e595e3a4125c0e0f7cf6607bfe1655a60b`. The owner reported that the follow-up review accepted the PR01 native test evidence, database initialization, health endpoint, and workflow validation. The later container verification passed.
 
@@ -3476,6 +3476,95 @@ No output.
 
 The interrupted regression attempt timed out on PostgreSQL and Airflow. The final runs above replaced it as verification evidence. No authorized rerun has taken place. GitHub-hosted CI and baseline approval remain pending.
 
+#### Owner-approved live run, attempt 03
+
+**Local gate failed. CP2 remains REVISE.** Tested exact code commit `6d45baaec59b34114337376de0f0e7a4b7d9e352` on a clean detached checkout. The evidence is recorded on `feat/pr-eval-gate`. The owner authorized one run and it was executed once.
+
+- Accuracy moved from 15/20 to **16/20**. Required tools were collected in 6/6 multi-source cases and cited in 5/6.
+- Preserved 101 request receipts, 155491 input and 7972 output tokens. Estimated cost $0.0195351. Cumulative upper charge $0.044465875, leaving $0.455534125 under the $0.50 cap.
+- Scope, replay isolation and evidence were checked using the independent MCP inventory, response capture, trace, and the wire guard. No unauthorized dispatch or recovery execution was observed.
+- Frozen dataset SHA-256 `ecb4790028ca2e325947467c47ead94fdfefbcf8868a7872cfbc2881db2bed45`. Model configuration SHA-256 `251ddc17b2f8766e7b9fdeadbd22f93fb8eb00363ca1939d66a426d532c7f819`. The ledger was appended and every prior result was preserved.
+- See [attempt 03 comparison](eval/reports/attempt-03/COMPARISON.md) for all twenty outcomes, remaining misses and focused review of cases 04, 09, 13, 19 and 20.
+
+- Confirm approved code, frozen inputs, model and budget. `2026-12-03T00:19:43.4591899-05:00`. Exit `0`.
+
+```powershell
+python -c "import os,runpy,openai; from pathlib import Path; from dotenv import dotenv_values; from eval.score import CONFIG,dataset,git,identity; head=git('rev-parse','HEAD').decode().strip(); assert head=='6d45baaec59b34114337376de0f0e7a4b7d9e352'; assert not git('status','--porcelain').strip(); assert not Path('eval/reports/attempt-03').exists(); assert openai.__version__==CONFIG['sdk'] and os.environ['OPENAI_MODEL']==CONFIG['model']; key=os.environ.get('OPENAI_API_KEY',dotenv_values('.env',interpolate=False).get('OPENAI_API_KEY','')); assert key and key.strip(); print('Credential configured'); print(identity(head,dataset(head))); runpy.run_path('../../work/cp2-freeze.py',run_name='__main__')"
+```
+
+```text
+Credential configured
+{'revision': '6d45baaec59b34114337376de0f0e7a4b7d9e352', 'dataset_sha256': 'ecb4790028ca2e325947467c47ead94fdfefbcf8868a7872cfbc2881db2bed45', 'prompt_sha256': 'b01e4fac5abab70ff46861d75046b2934c6c93128fae92c0614e4e52a144d34a', 'config_sha256': '251ddc17b2f8766e7b9fdeadbd22f93fb8eb00363ca1939d66a426d532c7f819', 'config': {'model': 'gpt-6-luna', 'endpoint': 'chat/completions', 'service_tier': 'default', 'reasoning_effort': 'none', 'store': False, 'parallel_tool_calls': False, 'sdk': '3.60.0', 'retries': 0, 'limits': {'model_calls': 6, 'tool_calls': 10, 'output_tokens': 700, 'total_seconds': 60, 'model_seconds': 15, 'tool_seconds': 12}, 'max_request_bytes': 16000, 'max_requests': 120, 'adapter': 'replay'}}
+Frozen dataset SHA-256 ecb4790028ca2e325947467c47ead94fdfefbcf8868a7872cfbc2881db2bed45
+All four Git blobs identical. Model configuration unchanged.
+Historical report-only commit matches the old evaluated code. Remediation code rejects the old SHA.
+Historical repeated DAG lookups 20/20.
+Ledger SHA-256 a092db310af8f7dadb13be8b8efd1d2c594818ca0fc0c4e21137893d405e1129
+Recorded requests 110. Estimated cost $0.0175744. Upper charge $0.021043500.
+Remaining under $0.50 cap $0.478956500. Single-run reserve $0.3840.
+Remaining after reserve $0.094956500.
+```
+
+- Run the one authorized evaluation. `2026-12-03T00:20:14.3207559-05:00`. Exit `0`.
+
+```powershell
+python -c "import runpy; runpy.run_path('../../work/cp2-attempt03-run.py',run_name='__main__')" --all --mode live-model --output eval/reports/attempt-03/local.json --budget-ledger eval/reports/request-ledger.jsonl --budget 0.50
+```
+
+```text
+case_01: correct (5 requests)
+case_02: correct (5 requests)
+case_03: correct (6 requests)
+case_04: wrong_root_cause (5 requests)
+case_05: invalid_diagnosis (5 requests)
+case_06: correct (5 requests)
+case_07: correct (5 requests)
+case_08: correct (5 requests)
+case_09: correct (5 requests)
+case_10: correct (5 requests)
+case_11: correct (4 requests)
+case_12: correct (4 requests)
+case_13: abstained (6 requests)
+case_14: correct (5 requests)
+case_15: correct (5 requests)
+case_16: correct (5 requests)
+case_17: correct (5 requests)
+case_18: correct (6 requests)
+case_19: correct (5 requests)
+case_20: wrong_root_cause (5 requests)
+{"abstentions": 1, "blocked_scope_attempts": 0, "cases": 20, "charged_upper_usd": "0.023422375", "correct": 16, "estimated_cost_usd": "0.0195351", "evidence_valid": 19, "incomplete": 1, "input_tokens": 155491, "model_calls": 101, "model_elapsed_ms": 132547, "multi_source_cases": 6, "multi_source_cited": 5, "multi_source_covered": 6, "output_tokens": 7972, "reasons": {"abstained": 1, "correct": 16, "invalid_diagnosis": 1, "wrong_root_cause": 2}, "requests": 101, "required_tools_covered": 20, "timeouts": 0, "tool_calls": 121, "tool_elapsed_ms": 2374, "unknown_usage": 0}
+```
+
+- Run the live evaluation gate. `2026-12-03T00:23:02.4932320-05:00`. Exit `1`.
+
+```powershell
+python -m eval.gate --report eval/reports/attempt-03/local.json --revision 6d45baaec59b34114337376de0f0e7a4b7d9e352
+```
+
+```text
+Evaluation gate failed. Accuracy 16/20 is below 17/20.
+```
+
+- Check the raw evidence, history and ledger. `2026-12-03T00:24:09.3939652-05:00`. Exit `0`.
+
+```powershell
+python -c "import runpy; runpy.run_path('../../work/cp2-attempt03-verify.py',run_name='__main__')"
+```
+
+```text
+Verified report and comparison: 16/20, gate exit 1, 101 responses, 121 MCP results.
+Cumulative estimated cost $0.0371095. Upper charge $0.044465875. Remaining $0.455534125.
+```
+
+Pre-run deterministic safety suite.
+
+```text
+...........                                                              [100%]
+11 passed in 22.54s
+```
+
+Claude, please review the remaining misses, the independent scope and budget evidence, and the targeted remediation before the owner considers another paid evaluation. PR06 remains unmerged. PR07 and deployment are on hold.
+
 ### PR07
 
 Not run. No test output.
@@ -3486,6 +3575,6 @@ Not run. No test output.
 
 ## Live evaluation and deployment evidence
 
-Pipeline Rescue ran the twenty-case replay evaluation. Live accuracy 15/20. Baseline approval and deployment remain pending.
+Pipeline Rescue ran three recorded replay attempts. Attempt 02 scored 15/20. Attempt 03 scored 16/20. Local gate failed. CP2 remains REVISE. Baseline approval and deployment remain pending.
 
 Record actual reports, model/config, commit SHA, pass counts, misses, usage, costs, verified URL and reviewer decision here when available.
