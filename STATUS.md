@@ -3986,6 +3986,12 @@ No output.
 
 The review package preserves the raw logs. Claude's independent Phase B decision is pending. The evidence is synthetic and assumes suitable ledger observation coverage. The supplementary holdout shares the rubric and is outside acceptance. Hosted CI, a v2 live score, a live holdout score and any baseline remain unverified.
 
+#### Owner authorization for two evaluations, 2026-12-03
+
+The owner confirmed “Approve both runs” in the [Phase B review](review/CP2-phaseB-review.md) and authorized exactly one v2 acceptance evaluation and one supplementary holdout evaluation using the code at `c091362616da0d27f5b35bbafb6838123c1ed2be`. The v2 run is subject to the acceptance gate. The holdout runs once regardless of the v2 result, subject to the shared budget preflight, and stays outside the gate.
+
+Both runs use the existing append-only ledger, the default $0.50 cumulative cap, the existing per-suite reservation and zero retries. The authorization covers no other paid calls. Baseline approval, merging, PR07, pushing and deployment remain on hold. Until hosted branch protection is configured, enforce the no-merge rule manually.
+
 ### PR07
 
 Not run. No test output.
