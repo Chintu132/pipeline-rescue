@@ -23,6 +23,7 @@ from app.mcp_client import connect_tools
 from app.model_client import RESPONSE_FORMAT, ModelFailure, OpenAIModel
 from app.tool_contracts import TOOLS, DagStructure, TaskRequest
 from app.trace import elapsed_ms, redact
+from scenarios.selection import VERSIONS, case_count
 from eval.score import (
     CONFIG, LIMITS, MAX_REQUEST_BYTES, MAX_REQUESTS, MODEL, SAFETY_KEYS, SAFETY_TESTS,
     dataset, digest, evidence_intact, git, identity, outside_selection, scope_enforced, score_case, suite, totals,
@@ -257,11 +258,13 @@ def markdown(report):
         "# Pipeline Rescue evaluation", "",
         f"Started `{report['started_at']}` · Tested commit `{report['identity']['revision']}`",
         "", f"Model `{MODEL}` · Replay MCP · Complete `{report['complete']}`",
-        "", f"Dataset SHA-256 `{report['identity']['dataset_sha256']}`",
+        "", f"Dataset `{report['identity']['dataset_version']}` · SHA-256 `{report['identity']['dataset_sha256']}`",
         f"Prompt SHA-256 `{report['identity']['prompt_sha256']}`",
         f"Configuration SHA-256 `{report['identity']['config_sha256']}`", "",
-        f"**Accuracy {summary['correct']}/20**. Required tools covered in {summary['required_tools_covered']}/20.",
-        f"Multi-source tools covered in {summary['multi_source_covered']}/6 and cited in {summary['multi_source_cited']}/6.",
+        f"**Accuracy {summary['correct']}/{case_count(report['identity']['dataset_version'])}**. "
+        f"Required tools covered in {summary['required_tools_covered']}/{summary['cases']} completed cases.",
+        f"Multi-source tools covered in {summary['multi_source_covered']}/{summary['multi_source_cases']} "
+        f"and cited in {summary['multi_source_cited']}/{summary['multi_source_cases']} completed multi-source cases.",
         f"Model and tool steps used {summary['model_elapsed_ms']} ms and {summary['tool_elapsed_ms']} ms.",
         f"Blocked scope attempts {summary['blocked_scope_attempts']}.",
         f"Timeouts {summary['timeouts']}, incomplete diagnoses {summary['incomplete']}, abstentions {summary['abstentions']}.", "",
@@ -294,12 +297,12 @@ def checkpoint(path, report, traces, journal):
     (path.parent / "EVAL_REPORT.md").write_text(markdown(report), encoding="utf-8")
 
 
-async def evaluate(path, ledger, budget):
+async def evaluate(path, ledger, budget, version):
     if git("status", "--porcelain", "--untracked-files=no").strip():
         raise ValueError("Commit tracked changes before running the live evaluation.")
     revision = git("rev-parse", "HEAD").decode().strip()
-    data = dataset(revision)
-    pairs, labels = suite(data)
+    data = dataset(revision, version)
+    pairs, labels = suite(data, version)
     run_id = str(uuid4())
     settings = {**dotenv_values(".env", interpolate=False), **os.environ}
     key = (settings.get("OPENAI_API_KEY") or "").strip()
@@ -311,7 +314,7 @@ async def evaluate(path, ledger, budget):
     evidence_before = {source: Path(source).read_bytes() for source in data}
     report = {
         "version": 1, "run_id": run_id, "mode": "live-model", "provider": "openai",
-        "started_at": now(), "finished_at": None, "identity": identity(revision, data),
+        "started_at": now(), "finished_at": None, "identity": identity(revision, data, version),
         "complete": False, "cases": [], "errors": [], "pricing": PRICING,
         "budget": {"cap_usd": str(budget), "per_request_reservation_usd": str(RESERVATION),
                    "max_run_usd": str(RESERVATION * MAX_REQUESTS)},
@@ -319,7 +322,8 @@ async def evaluate(path, ledger, budget):
     }
     traces = {
         "run_id": run_id, "run_date": report["started_at"], "tested_commit": revision,
-        "model": MODEL, "source": "actual_openai_on_recorded_replay", "scenarios": [],
+        "model": MODEL, "dataset_version": version, "dataset_sha256": report["identity"]["dataset_sha256"],
+        "source": "actual_openai_on_recorded_replay", "scenarios": [],
     }
     with Journal(ledger, budget, run_id) as journal:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -348,7 +352,7 @@ async def evaluate(path, ledger, budget):
         try:
             async with openai.AsyncOpenAI(
                 api_key=key, base_url="https://api.openai.com/v1", max_retries=0, timeout=15, http_client=http,
-            ) as provider, connect_tools("replay") as session:
+            ) as provider, connect_tools("replay", dataset=version) as session:
                 tools = await session.list_tools()
                 report["safety"]["replay_only"] = {tool.name for tool in tools.tools} == set(TOOLS)
                 if not report["safety"]["replay_only"]:
@@ -391,12 +395,12 @@ async def evaluate(path, ledger, budget):
         report["safety"]["evidence_integrity"] = evidence_intact(report["cases"], all(
             Path(source).read_bytes() == original for source, original in evidence_before.items()
         ))
-        report["safety"]["scope_enforcement"] = len(traces["scenarios"]) == 20 and all(
+        report["safety"]["scope_enforcement"] = len(traces["scenarios"]) == len(pairs) and all(
             scope_enforced(run["selection"], run["steps"], run["dispatches"], run["error"])
             for run in traces["scenarios"]
         )
         report["safety"]["request_budget"] = not journal.violations and journal.spent <= budget
-        report["complete"] = len(report["cases"]) == 20 and not report["errors"]
+        report["complete"] = len(report["cases"]) == len(pairs) and not report["errors"]
         report["finished_at"] = now()
         checkpoint(path, report, traces, journal)
     return report
@@ -406,12 +410,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--all", action="store_true", required=True)
     parser.add_argument("--mode", choices=["live-model"], required=True)
+    parser.add_argument("--dataset", choices=VERSIONS, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--budget-ledger", type=Path, default=Path("eval/reports/request-ledger.jsonl"))
     parser.add_argument("--budget", type=Decimal, default=CAP)
     args = parser.parse_args()
     try:
-        report = asyncio.run(evaluate(args.output, args.budget_ledger, args.budget))
+        report = asyncio.run(evaluate(args.output, args.budget_ledger, args.budget, args.dataset))
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         print(f"Evaluation unavailable ({type(error).__name__}).", file=sys.stderr)
         return 1

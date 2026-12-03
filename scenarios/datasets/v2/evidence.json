@@ -1,0 +1,648 @@
+[
+  {
+    "case_id": "case_01",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_01",
+      "run_id": "pr02_trial_b733f184e497",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "columns": [
+          "order_id",
+          "unit_price_cents"
+        ],
+        "previous_window_records": 240
+      },
+      "run_id": "pr02_reference_b733f184e497",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "columns": [
+        "order_id",
+        "price_cents"
+      ],
+      "object_key": "orders/2025-01-15/batch.bin"
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "psycopg.errors.UndefinedColumn: SQLSTATE 42703: column \"unit_price_cents\" does not exist at character 28",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_02",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_02",
+      "run_id": "pr02_trial_3279f6fd8791",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 240
+      },
+      "run_id": "pr02_reference_3279f6fd8791",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "requests.exceptions.HTTPError: 401 Client Error for GET https://ledger.test/v1/orders; WWW-Authenticate: Bearer error=\"invalid_token\"; exp=1736920740; request_epoch=1736920920",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_03",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_03",
+      "run_id": "pr02_trial_13b1e62f6ed6",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 240,
+        "producer_commit_minute": null
+      },
+      "run_id": "pr02_reference_13b1e62f6ed6",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "orders/2025-01-15/batch.bin",
+      "opened_objects": 0,
+      "records_read": 0
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "RuntimeError: staging guard rejected the snapshot (rule=R17, window=2025-01-15T06:00Z)",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_04",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_04",
+      "run_id": "pr02_trial_b8211010033b",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 240,
+        "producer_commit_minute": 17
+      },
+      "run_id": "pr02_reference_b8211010033b",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "orders/2025-01-15/batch.bin",
+      "opened_objects": 0,
+      "records_read": 0
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "RuntimeError: staging guard rejected the snapshot (rule=R17, window=2025-01-15T06:00Z)",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_05",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_05",
+      "run_id": "pr02_trial_fedfae9c223b",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 240
+      },
+      "run_id": "pr02_reference_fedfae9c223b",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "RuntimeError: supervisor closed worker lease; progress_cursor=211 at +0s,+60s,+120s; last_heartbeat_age_ms=126012",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_06",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_06",
+      "run_id": "pr02_trial_43e9cc192e7b",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "last_object_generation": 117,
+        "previous_window_records": 240
+      },
+      "run_id": "pr02_reference_43e9cc192e7b",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_generation": 117,
+      "object_key": "orders/2025-01-15/batch.bin"
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "psycopg.IntegrityError: SQLSTATE 23505 on orders_order_id_key; Key (order_id)=(81342) already exists",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_07",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_07",
+      "run_id": "pr02_trial_bf673e63d7b5",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 240
+      },
+      "run_id": "pr02_reference_bf673e63d7b5",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "psycopg.errors.InvalidTextRepresentation: SQLSTATE 22P02: invalid input syntax for type integer: \"12x\"",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_08",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_08",
+      "run_id": "pr02_trial_4915ebb476a9",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 240
+      },
+      "run_id": "pr02_reference_4915ebb476a9",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "subprocess.CalledProcessError: worker returned exit status 137 (SIGKILL); cgroup sample memory.current=268435456 memory.max=268435456",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_09",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_09",
+      "run_id": "pr02_trial_981f35c1716d",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 240
+      },
+      "run_id": "pr02_reference_981f35c1716d",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "RuntimeError: prerequisite step prepare_batch state=failed; ingest precondition state=success; correlation_id=case-run-41",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_10",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_10",
+      "run_id": "pr02_trial_90dc3b483ecc",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 240
+      },
+      "run_id": "pr02_reference_90dc3b483ecc",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "requests.exceptions.HTTPError: HTTP 429 for GET https://inventory.test/items; Retry-After: 120",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_11",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_11",
+      "run_id": "pr02_trial_119f89d83a6d",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 240
+      },
+      "run_id": "pr02_reference_119f89d83a6d",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "socket.gaierror: [Errno -2] getaddrinfo('inventory.test', 443)",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_12",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_12",
+      "run_id": "pr02_trial_9b87198ce582",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 240
+      },
+      "run_id": "pr02_reference_9b87198ce582",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "psycopg.DatabaseError: SQLSTATE 42501 on INSERT INTO finance.daily_totals; role=batch_writer; grants=[SELECT]",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_13",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_13",
+      "run_id": "pr02_trial_567013a53729",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 240,
+        "producer_commit_minute": null
+      },
+      "run_id": "pr02_reference_567013a53729",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "orders/2025-01-15/batch.bin",
+      "opened_objects": 1,
+      "records_read": 0
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "RuntimeError: staging guard rejected the snapshot (rule=R17, window=2025-01-15T06:00Z)",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_14",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_14",
+      "run_id": "pr02_trial_ca171acf6fd9",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 240,
+        "published_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "run_id": "pr02_reference_ca171acf6fd9",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "orders/2025-01-15/batch.bin",
+      "observed_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "zipfile.BadZipFile: Bad magic number for file header at byte offset 0",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_15",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_15",
+      "run_id": "pr02_trial_7d1899567fc7",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 240
+      },
+      "run_id": "pr02_reference_7d1899567fc7",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "OSError: [Errno 28] write(fd=4, length=65536) for stage.tmp; statvfs.f_bavail=0",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_16",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_16",
+      "run_id": "pr02_trial_6abb787cfca9",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 240
+      },
+      "run_id": "pr02_reference_6abb787cfca9",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "psycopg.OperationalError: SQLSTATE 40P01; Process 314 waits for ShareLock held by 315; Process 315 waits for ShareLock held by 314",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_17",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_17",
+      "run_id": "pr02_trial_2454d4f7fa87",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 240
+      },
+      "run_id": "pr02_reference_2454d4f7fa87",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "httpx.HTTPStatusError: HTTP 504 for GET https://prices.test/v2/quotes; upstream_elapsed_ms=30001",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_18",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_18",
+      "run_id": "pr02_trial_7697bccc0f18",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 240
+      },
+      "run_id": "pr02_reference_7697bccc0f18",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "psycopg.IntegrityError: SQLSTATE 23514 on INSERT INTO daily_metrics; row key (event_date)=(2025-01-16); bounds=[2025-01-15,2025-01-16)",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_19",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_19",
+      "run_id": "pr02_trial_76b9c0f74cd8",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 240,
+        "published_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "run_id": "pr02_reference_76b9c0f74cd8",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "orders/2025-01-15/batch.bin",
+      "observed_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "zipfile.BadZipFile: Bad magic number for file header at byte offset 0",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_20",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_20",
+      "run_id": "pr02_trial_8529490d4f88",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 240,
+        "producer_commit_minute": 17
+      },
+      "run_id": "pr02_reference_8529490d4f88",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "orders/2025-01-15/batch.bin",
+      "opened_objects": 1,
+      "records_read": 58
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "RuntimeError: staging guard rejected the snapshot (rule=R17, window=2025-01-15T06:00Z)",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  }
+]

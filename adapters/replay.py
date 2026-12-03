@@ -9,6 +9,7 @@ from app.tool_contracts import (
     ExpectedState, FailedRun, FailedRuns, ListRuns, ProposalRequest, ReferenceRun,
     RunHistory, SourceMeasurements, SourceRequest, SourceSnapshot, TaskLog, TaskRequest,
 )
+from scenarios.selection import case_count, dataset_directory, select_dataset
 
 MAX_RECORDING_BYTES = 128 * 1024
 LOG_LIMIT = 4096
@@ -47,9 +48,11 @@ class RecordedCase(Contract):
         return f"{self.failed_run.dag_id}:{self.failed_run.run_id}"
 
 
-def read_scenario_file(*parts: str) -> bytes:
-    # Callers provide fixed resource names. Tool arguments never reach the filesystem.
-    source = files("scenarios").joinpath(*parts)
+def read_scenario_file(filename: str, dataset: str) -> bytes:
+    resources = {"evidence.json": ("evidence.json",), "catalog.json": ("fixtures", "catalog.json")}
+    if filename not in resources:
+        raise AdapterError("Unknown bundled sandbox resource.")
+    source = files("scenarios").joinpath(*dataset_directory(dataset), *resources[filename])
     with source.open("rb") as stream:
         contents = stream.read(MAX_RECORDING_BYTES + 1)
     if len(contents) > MAX_RECORDING_BYTES:
@@ -65,11 +68,12 @@ def redact_evidence(text: str, *secrets: str) -> str:
 
 
 class ReplayAdapter:
-    def __init__(self):
-        records = TypeAdapter(list[RecordedCase]).validate_json(read_scenario_file("evidence.json"))
+    def __init__(self, dataset=None):
+        self.dataset = select_dataset(dataset)
+        records = TypeAdapter(list[RecordedCase]).validate_json(read_scenario_file("evidence.json", self.dataset))
         self.cases = {record.failed_run.dag_id: record for record in records}
-        if len(records) != 20 or len(self.cases) != 20:
-            raise AdapterError("Expected twenty distinct sandbox recordings.")
+        if len(records) != case_count(self.dataset) or len(self.cases) != len(records):
+            raise AdapterError("Unexpected number of distinct sandbox recordings.")
 
     def case_for(self, request):
         case = self.cases.get(request.dag_id)

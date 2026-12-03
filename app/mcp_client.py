@@ -10,6 +10,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 from app.tool_contracts import TOOLS
+from scenarios.selection import DATASET_ENV, select_dataset
 
 
 class ToolCallError(Exception):
@@ -17,10 +18,10 @@ class ToolCallError(Exception):
 
 
 @asynccontextmanager
-async def connect_tools(mode: Literal["replay", "airflow"] = "replay"):
+async def connect_tools(mode: Literal["replay", "airflow"] = "replay", *, dataset=None):
     if mode not in {"replay", "airflow"}:
         raise ValueError("Choose the replay or airflow adapter.")
-    env = {"PIPELINE_RESCUE_ADAPTER": mode}
+    env = {"PIPELINE_RESCUE_ADAPTER": mode, DATASET_ENV: select_dataset(dataset)}
     if mode == "airflow":
         for name in ("AIRFLOW_PORT", "AIRFLOW_SANDBOX_PASSWORD"):
             if name in os.environ:

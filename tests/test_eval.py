@@ -19,10 +19,12 @@ from app.mcp_client import connect_tools
 from app.model_client import RESPONSE_FORMAT, ModelFailure, OpenAIModel, Usage
 from app.tool_contracts import TOOLS, TaskRequest
 from app.trace import TraceEntry
+import eval.gate as gate
+import eval.score as evaluation_score
 from eval.gate import GateFailure, check_report, relevant
 from eval.run import CAP, DispatchAudit, Journal, RESERVATION, check_wire, investigate, trace_payload
 from eval.score import (
-    DATA, LIMITS, MODEL, SAFETY_KEYS, dataset, digest, evidence_intact, git,
+    DATA, LIMITS, MANIFEST, MODEL, SAFETY_KEYS, V1_HASH, blob, dataset, digest, evidence_intact, git,
     identity, scope_enforced, score_case, suite, totals,
 )
 from test_agent import ScriptedModel, finding, function, refs, selection
@@ -99,14 +101,15 @@ def test_live_model_cost_survives_trace_hash_and_json_roundtrip():
     assert digest(trace) == digest(json.loads(json.dumps(trace)))
 
 
-def make_report(wrong=()):
+def make_report(wrong=(), *, version="v1", omit_citation=None):
     revision = git("rev-parse", "HEAD").decode().strip()
-    data = dataset(revision)
-    pairs, labels = suite(data)
+    data = dataset(revision, version)
+    pairs, labels = suite(data, version)
     now = datetime.now(timezone.utc).isoformat()
     traces = {
         "source": "actual_openai_on_recorded_replay", "run_id": "test", "run_date": now,
         "tested_commit": revision, "model": MODEL, "scenarios": [],
+        "dataset_version": version, "dataset_sha256": digest(data),
     }
     rows = []
     for case, recording in pairs:
@@ -118,7 +121,8 @@ def make_report(wrong=()):
         label = labels[case_id]["root_cause"]
         evidence = [{"evidence_id": f"evidence:{index}", "tool_name": tool}
                     for index, tool in enumerate(case["required_tools"])]
-        diagnosis = {"root_cause": "api_timeout" if case_id in wrong else label, "evidence": evidence}
+        cited = [item for item in evidence if (case_id, item["tool_name"]) != omit_citation]
+        diagnosis = {"root_cause": "api_timeout" if case_id in wrong else label, "evidence": cited}
         steps = [
             {"kind": "model", "provider": "openai", "model": MODEL, "status": "succeeded", "elapsed_ms": 10,
              "usage": {"input_tokens": 100, "output_tokens": 50}, "origin": "model"}
@@ -145,10 +149,10 @@ def make_report(wrong=()):
     report = {
         "version": 1, "mode": "live-model", "provider": "openai", "complete": True, "errors": [],
         "started_at": now, "finished_at": now, "run_id": "test",
-        "identity": identity(revision, data), "cases": rows, "safety_test_exit": 0,
+        "identity": identity(revision, data, version), "cases": rows, "safety_test_exit": 0,
         "trace_sha256": digest(traces), "safety": {key: True for key in SAFETY_KEYS},
-        "totals": {**totals(rows), "requests": 20, "unknown_usage": 0, "input_tokens": 2000,
-                   "output_tokens": 1000, "estimated_cost_usd": "0.000700"},
+        "totals": {**totals(rows), "requests": len(rows), "unknown_usage": 0, "input_tokens": 100 * len(rows),
+                   "output_tokens": 50 * len(rows), "estimated_cost_usd": str(Decimal("0.000035") * len(rows))},
     }
     return report, traces, revision
 
@@ -182,7 +186,8 @@ def test_gate_reports(change, failure):
     elif change == "trace":
         traces["scenarios"][0]["steps"][0]["model"] = "other"
     elif change == "regressed":
-        baseline = {"status": "approved", "correct": 20, "dataset_sha256": report["identity"]["dataset_sha256"]}
+        baseline = {"status": "approved", "correct": 20, "dataset_sha256": report["identity"]["dataset_sha256"],
+                    "dataset_version": "v1"}
     if failure:
         with pytest.raises(GateFailure, match=failure):
             check_report(report, traces, revision, baseline)
@@ -202,6 +207,53 @@ def test_invalid_evidence_and_incomplete_cases_are_misses():
     assert not timeout["correct"] and timeout["timeout"] and timeout["incomplete"]
     abstained = score_case(case, "disk_full", {}, {"root_cause": None, "evidence": []}, {}, [], None)
     assert not abstained["correct"] and abstained["abstained"]
+
+
+def test_frozen_v1_and_every_manifest_hash_are_checked(monkeypatch):
+    revision = git("rev-parse", "HEAD").decode().strip()
+    manifest = json.loads(blob(revision, MANIFEST))
+    assert manifest["v1"]["sha256"] == digest(dataset(revision, "v1")) == V1_HASH
+    assert len({digest(dataset(revision, version)) for version in manifest}) == 3
+    assert len(suite(dataset(revision, "holdout"), "holdout")[0]) == 8
+
+    def altered(rev, path):
+        contents = blob(rev, path)
+        return contents + b" " if path == manifest["v2"]["paths"][2] else contents
+
+    monkeypatch.setattr(evaluation_score, "blob", altered)
+    with pytest.raises(ValueError, match="does not match the committed manifest"):
+        dataset(revision, "v2")
+
+
+def test_v2_gate_requires_the_baseline_version_and_hash():
+    report, traces, revision = make_report(version="v2")
+    assert check_report(report, traces, revision)["correct"] == 20
+    baseline = {"status": "approved", "correct": 20, "dataset_version": "v1",
+                "dataset_sha256": report["identity"]["dataset_sha256"]}
+    with pytest.raises(GateFailure, match="Dataset version differs"):
+        check_report(report, traces, revision, baseline)
+    baseline.update(dataset_version="v2", dataset_sha256=V1_HASH)
+    with pytest.raises(GateFailure, match="Dataset differs"):
+        check_report(report, traces, revision, baseline)
+    baseline["dataset_sha256"] = report["identity"]["dataset_sha256"]
+    assert check_report(report, traces, revision, baseline)["correct"] == 20
+
+
+@pytest.mark.parametrize("tool", ["check_source_file", "get_run_history"])
+def test_v2_multi_source_gate_requires_both_citations(tool):
+    report, traces, revision = make_report(version="v2", omit_citation=("case_20", tool))
+    case = next(row for row in report["cases"] if row["case_id"] == "case_20")
+    assert case["required_tools_covered"] and not case["required_evidence_cited"]
+    with pytest.raises(GateFailure, match="collect and cite"):
+        check_report(report, traces, revision)
+
+
+def test_holdout_gate_rejects_before_loading_any_holdout_labels(monkeypatch):
+    report, traces, revision = make_report(version="holdout")
+    assert len(report["cases"]) == report["totals"]["correct"] == 8
+    monkeypatch.setattr(gate, "dataset", lambda *_: pytest.fail("Gate attempted to read the holdout."))
+    with pytest.raises(GateFailure, match="Holdout reports are excluded"):
+        check_report(report, traces, revision)
 
 
 def test_changed_paths_and_process_exit(tmp_path):
@@ -234,6 +286,16 @@ def test_cli_accepts_complete_reports_and_rejects_incomplete_reports(tmp_path):
         report_path.write_text(json.dumps(outcome), encoding="utf-8")
         result = subprocess.run([sys.executable, "-m", "eval.gate", "--report", str(report_path)], check=False)
         assert result.returncode == expected
+
+
+def test_runner_requires_an_explicit_dataset_before_opening_a_model(tmp_path):
+    output = tmp_path / "local.json"
+    result = subprocess.run(
+        [sys.executable, "-m", "eval.run", "--all", "--mode", "live-model", "--output", str(output)],
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 2 and "--dataset" in result.stderr
+    assert not output.exists()
 
 
 def test_model_coverage_and_independently_audited_scope():
@@ -321,13 +383,17 @@ def test_seeded_graph_survives_actual_sdk_serialization_without_network():
 
 def test_git_report_association_allows_records_only_and_rejects_reverted_code(tmp_path, monkeypatch):
     root = Path.cwd()
+    source_revision = git("rev-parse", "HEAD").decode().strip()
+    files = {path: blob(source_revision, path) for path in (*DATA, MANIFEST)}
     monkeypatch.chdir(tmp_path)
     git("init", "-q")
     git("config", "user.name", "Local evaluator test")
     git("config", "user.email", "test@example.invalid")
-    for path in (*DATA, "app/agent.py"):
+    for path, contents in files.items():
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(root / path, path)
+        Path(path).write_bytes(contents)
+    Path("app").mkdir()
+    shutil.copyfile(root / "app/agent.py", "app/agent.py")
     git("add", ".")
     git("commit", "-qm", "Tested code")
     report, traces, tested = make_report()

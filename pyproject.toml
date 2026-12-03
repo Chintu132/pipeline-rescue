@@ -26,7 +26,7 @@ packages = ["app", "adapters", "scenarios", "sql"]
 
 [tool.setuptools.package-data]
 sql = ["*.sql"]
-scenarios = ["evidence.json", "fixtures/catalog.json"]
+scenarios = ["evidence.json", "fixtures/catalog.json", "datasets/*/evidence.json", "datasets/*/fixtures/catalog.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

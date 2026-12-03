@@ -1,0 +1,274 @@
+[
+  {
+    "case_id": "case_42",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_42",
+      "run_id": "pr02_trial_a23bcb814cd9",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 389,
+        "producer_commit_minute": null
+      },
+      "run_id": "pr02_reference_a23bcb814cd9",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "intake/2025-05-15/1410/q3w8.bin",
+      "opened_objects": 1,
+      "records_read": 0
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "RuntimeError: intake validation stopped before publishing (window=2025-05-15T14:10Z)",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_46",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_46",
+      "run_id": "pr02_trial_62acfa751447",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 237,
+        "producer_commit_minute": 23
+      },
+      "run_id": "pr02_reference_62acfa751447",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "intake/2025-04-13/0640/c9h3.bin",
+      "opened_objects": 2,
+      "records_read": 71
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "RuntimeError: intake validation stopped before publishing (window=2025-04-13T06:40Z)",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_53",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_53",
+      "run_id": "pr02_trial_9a6108b731eb",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 389,
+        "producer_commit_minute": 31
+      },
+      "run_id": "pr02_reference_9a6108b731eb",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "intake/2025-05-10/1410/f5x2.bin",
+      "opened_objects": 3,
+      "records_read": 152
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "RuntimeError: staging check deferred the selected run at cutoff (window=2025-05-10T14:10Z)",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_64",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_64",
+      "run_id": "pr02_trial_74276400dbcf",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 389,
+        "producer_commit_minute": null
+      },
+      "run_id": "pr02_reference_74276400dbcf",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "intake/2025-05-18/1410/v2m6.bin",
+      "opened_objects": 0,
+      "records_read": 0
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "RuntimeError: intake validation stopped before publishing (window=2025-05-18T14:10Z)",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_67",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_67",
+      "run_id": "pr02_trial_9be89cb40aad",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 237,
+        "producer_commit_minute": 23
+      },
+      "run_id": "pr02_reference_9be89cb40aad",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "intake/2025-04-16/0640/n8k2.bin",
+      "opened_objects": 0,
+      "records_read": 0
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "RuntimeError: intake validation stopped before publishing (window=2025-04-16T06:40Z)",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_72",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_72",
+      "run_id": "pr02_trial_2747bfebcb52",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 237,
+        "producer_commit_minute": null
+      },
+      "run_id": "pr02_reference_2747bfebcb52",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "intake/2025-04-11/0640/6fp7.bin",
+      "opened_objects": 0,
+      "records_read": 0
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "RuntimeError: staging check deferred the selected run at cutoff (window=2025-04-11T06:40Z)",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_84",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_84",
+      "run_id": "pr02_trial_55598b65d4a6",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 389,
+        "producer_commit_minute": 31
+      },
+      "run_id": "pr02_reference_55598b65d4a6",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "intake/2025-05-12/1410/k7d4.bin",
+      "opened_objects": 0,
+      "records_read": 0
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "RuntimeError: staging check deferred the selected run at cutoff (window=2025-05-12T14:10Z)",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  },
+  {
+    "case_id": "case_96",
+    "dag_structure": [
+      {
+        "downstream_task_ids": [],
+        "task_id": "ingest_batch"
+      }
+    ],
+    "failed_run": {
+      "dag_id": "rescue_case_96",
+      "run_id": "pr02_trial_3ec3455562f9",
+      "state": "failed"
+    },
+    "run_history": {
+      "measurements": {
+        "previous_window_records": 237,
+        "producer_commit_minute": null
+      },
+      "run_id": "pr02_reference_3ec3455562f9",
+      "state": "success"
+    },
+    "source_snapshot": {
+      "object_key": "intake/2025-04-19/0640/y4q9.bin",
+      "opened_objects": 2,
+      "records_read": 0
+    },
+    "synthetic_emulation": true,
+    "task_log": {
+      "message": "RuntimeError: staging check deferred the selected run at cutoff (window=2025-04-19T06:40Z)",
+      "state": "failed",
+      "task_id": "ingest_batch",
+      "try_number": 1
+    }
+  }
+]

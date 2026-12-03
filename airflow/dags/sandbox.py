@@ -29,6 +29,8 @@ def make_dag(case_id):
             if run.conf.get("sample") != "trial":
                 raise AirflowException("Choose a sandbox trial or reference run.")
             message = fixture["message"]
+            if "records_read" in fixture["source"]:
+                logging.info("PR02_SOURCE %s", json.dumps(fixture["source"], sort_keys=True))
             logging.error("PR02_DIAGNOSTIC %s", message)
             raise AirflowException(message)
 

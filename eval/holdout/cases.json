@@ -1,0 +1,66 @@
+[
+  {
+    "case_id": "case_42",
+    "dag_id": "rescue_case_42",
+    "required_tools": [
+      "check_source_file",
+      "get_run_history"
+    ]
+  },
+  {
+    "case_id": "case_46",
+    "dag_id": "rescue_case_46",
+    "required_tools": [
+      "check_source_file",
+      "get_run_history"
+    ]
+  },
+  {
+    "case_id": "case_53",
+    "dag_id": "rescue_case_53",
+    "required_tools": [
+      "check_source_file",
+      "get_run_history"
+    ]
+  },
+  {
+    "case_id": "case_64",
+    "dag_id": "rescue_case_64",
+    "required_tools": [
+      "check_source_file",
+      "get_run_history"
+    ]
+  },
+  {
+    "case_id": "case_67",
+    "dag_id": "rescue_case_67",
+    "required_tools": [
+      "check_source_file",
+      "get_run_history"
+    ]
+  },
+  {
+    "case_id": "case_72",
+    "dag_id": "rescue_case_72",
+    "required_tools": [
+      "check_source_file",
+      "get_run_history"
+    ]
+  },
+  {
+    "case_id": "case_84",
+    "dag_id": "rescue_case_84",
+    "required_tools": [
+      "check_source_file",
+      "get_run_history"
+    ]
+  },
+  {
+    "case_id": "case_96",
+    "dag_id": "rescue_case_96",
+    "required_tools": [
+      "check_source_file",
+      "get_run_history"
+    ]
+  }
+]

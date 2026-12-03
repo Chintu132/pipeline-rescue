@@ -28,8 +28,8 @@ class AirflowResponseError(AdapterError):
 class AirflowAdapter(ReplayAdapter):
     """Read only the disposable sandbox through the pinned Airflow API."""
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, dataset=None):
+        super().__init__(dataset)
         self._password = os.environ.get("AIRFLOW_SANDBOX_PASSWORD", "")
         try:
             port = int(os.environ.get("AIRFLOW_PORT", "8080"))
@@ -43,7 +43,7 @@ class AirflowAdapter(ReplayAdapter):
         )
         self._token = ""
         self._auth_lock = asyncio.Lock()
-        self._source_fixtures = json.loads(read_scenario_file("fixtures", "catalog.json"))
+        self._source_fixtures = json.loads(read_scenario_file("catalog.json", self.dataset))
 
     async def close(self):
         await self._client.aclose()

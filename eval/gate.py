@@ -84,10 +84,12 @@ def read_json(path):
 
 def check_report(report, traces, revision, baseline=None):
     tested = report.get("identity", {}).get("revision")
+    version = report.get("identity", {}).get("dataset_version")
+    require(version in ("v1", "v2"), "The acceptance gate requires a v1 or v2 report. Holdout reports are excluded.")
     require(revision_matches(tested, revision), "Stale revision, dataset, prompt or configuration.")
-    data = dataset(tested)
-    pairs, labels = suite(data)
-    require(report.get("identity") == identity(tested, data), "Stale revision, dataset, prompt or configuration.")
+    data = dataset(tested, version)
+    pairs, labels = suite(data, version)
+    require(report.get("identity") == identity(tested, data, version), "Stale revision, dataset, prompt or configuration.")
     require(
         report.get("version") == 1 and report.get("mode") == "live-model"
         and report.get("provider") == "openai" and report.get("complete") is True and report.get("errors") == [],
@@ -106,6 +108,8 @@ def check_report(report, traces, revision, baseline=None):
     require(
         report.get("trace_sha256") == digest(traces) and traces.get("run_id") == report["run_id"]
         and traces.get("tested_commit") == tested and traces.get("run_date") == report["started_at"]
+        and traces.get("dataset_version") == version
+        and traces.get("dataset_sha256") == report["identity"]["dataset_sha256"]
         and traces.get("model") == MODEL and traces.get("source") == "actual_openai_on_recorded_replay",
         "Sanitized live traces do not match the report.",
     )
@@ -182,6 +186,7 @@ def check_report(report, traces, revision, baseline=None):
             "All six multi-source investigations must collect and cite their required evidence.")
     if baseline is not None:
         require(baseline.get("status") == "approved", "Only an approved baseline can be applied.")
+        require(baseline.get("dataset_version") == version, "Dataset version differs from the approved baseline.")
         require(baseline.get("dataset_sha256") == report["identity"]["dataset_sha256"],
                 "Dataset differs from the approved baseline. A separate review is required.")
         original = baseline["correct"]
@@ -198,7 +203,7 @@ def enforce(paths, report_path, revision, baseline_path, *, forced=False):
     traces = read_json(report_path.parent / "traces.json")
     baseline = read_json(baseline_path) if baseline_path.exists() else None
     result = check_report(report, traces, revision, baseline)
-    print(f"Live gate passed at {result['correct']}/20."
+    print(f"Live gate passed on dataset {report['identity']['dataset_version']} at {result['correct']}/20."
           + (" Approved baseline held." if baseline else " Candidate baseline pending review."))
 
 

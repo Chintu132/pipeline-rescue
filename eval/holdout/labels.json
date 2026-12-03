@@ -1,0 +1,74 @@
+{
+  "case_42": {
+    "excluded_phrases": [
+      "empty file",
+      "empty dataset",
+      "zero rows",
+      "no rows"
+    ],
+    "root_cause": "empty_extract"
+  },
+  "case_46": {
+    "excluded_phrases": [
+      "incomplete delivery",
+      "partial batch",
+      "missing partitions",
+      "partial delivery"
+    ],
+    "root_cause": "upstream_partial_delivery"
+  },
+  "case_53": {
+    "excluded_phrases": [
+      "incomplete delivery",
+      "partial batch",
+      "missing partitions",
+      "partial delivery"
+    ],
+    "root_cause": "upstream_partial_delivery"
+  },
+  "case_64": {
+    "excluded_phrases": [
+      "file missing",
+      "file not found",
+      "no such file",
+      "absent file"
+    ],
+    "root_cause": "missing_file"
+  },
+  "case_67": {
+    "excluded_phrases": [
+      "file late",
+      "delayed file",
+      "late arrival",
+      "arrived late"
+    ],
+    "root_cause": "late_file"
+  },
+  "case_72": {
+    "excluded_phrases": [
+      "file missing",
+      "file not found",
+      "no such file",
+      "absent file"
+    ],
+    "root_cause": "missing_file"
+  },
+  "case_84": {
+    "excluded_phrases": [
+      "file late",
+      "delayed file",
+      "late arrival",
+      "arrived late"
+    ],
+    "root_cause": "late_file"
+  },
+  "case_96": {
+    "excluded_phrases": [
+      "empty file",
+      "empty dataset",
+      "zero rows",
+      "no rows"
+    ],
+    "root_cause": "empty_extract"
+  }
+}

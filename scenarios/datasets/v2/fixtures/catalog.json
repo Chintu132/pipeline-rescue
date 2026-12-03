@@ -1,0 +1,208 @@
+{
+  "case_01": {
+    "history": {
+      "columns": [
+        "order_id",
+        "unit_price_cents"
+      ],
+      "previous_window_records": 240
+    },
+    "message": "psycopg.errors.UndefinedColumn: SQLSTATE 42703: column \"unit_price_cents\" does not exist at character 28",
+    "source": {
+      "columns": [
+        "order_id",
+        "price_cents"
+      ],
+      "object_key": "orders/2025-01-15/batch.bin"
+    }
+  },
+  "case_02": {
+    "history": {
+      "previous_window_records": 240
+    },
+    "message": "requests.exceptions.HTTPError: 401 Client Error for GET https://ledger.test/v1/orders; WWW-Authenticate: Bearer error=\"invalid_token\"; exp=1736920740; request_epoch=1736920920",
+    "source": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    }
+  },
+  "case_03": {
+    "history": {
+      "previous_window_records": 240,
+      "producer_commit_minute": null
+    },
+    "message": "RuntimeError: staging guard rejected the snapshot (rule=R17, window=2025-01-15T06:00Z)",
+    "source": {
+      "object_key": "orders/2025-01-15/batch.bin",
+      "opened_objects": 0,
+      "records_read": 0
+    }
+  },
+  "case_04": {
+    "history": {
+      "previous_window_records": 240,
+      "producer_commit_minute": 17
+    },
+    "message": "RuntimeError: staging guard rejected the snapshot (rule=R17, window=2025-01-15T06:00Z)",
+    "source": {
+      "object_key": "orders/2025-01-15/batch.bin",
+      "opened_objects": 0,
+      "records_read": 0
+    }
+  },
+  "case_05": {
+    "history": {
+      "previous_window_records": 240
+    },
+    "message": "RuntimeError: supervisor closed worker lease; progress_cursor=211 at +0s,+60s,+120s; last_heartbeat_age_ms=126012",
+    "source": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    }
+  },
+  "case_06": {
+    "history": {
+      "last_object_generation": 117,
+      "previous_window_records": 240
+    },
+    "message": "psycopg.IntegrityError: SQLSTATE 23505 on orders_order_id_key; Key (order_id)=(81342) already exists",
+    "source": {
+      "object_generation": 117,
+      "object_key": "orders/2025-01-15/batch.bin"
+    }
+  },
+  "case_07": {
+    "history": {
+      "previous_window_records": 240
+    },
+    "message": "psycopg.errors.InvalidTextRepresentation: SQLSTATE 22P02: invalid input syntax for type integer: \"12x\"",
+    "source": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    }
+  },
+  "case_08": {
+    "history": {
+      "previous_window_records": 240
+    },
+    "message": "subprocess.CalledProcessError: worker returned exit status 137 (SIGKILL); cgroup sample memory.current=268435456 memory.max=268435456",
+    "source": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    }
+  },
+  "case_09": {
+    "history": {
+      "previous_window_records": 240
+    },
+    "message": "RuntimeError: prerequisite step prepare_batch state=failed; ingest precondition state=success; correlation_id=case-run-41",
+    "source": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    }
+  },
+  "case_10": {
+    "history": {
+      "previous_window_records": 240
+    },
+    "message": "requests.exceptions.HTTPError: HTTP 429 for GET https://inventory.test/items; Retry-After: 120",
+    "source": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    }
+  },
+  "case_11": {
+    "history": {
+      "previous_window_records": 240
+    },
+    "message": "socket.gaierror: [Errno -2] getaddrinfo('inventory.test', 443)",
+    "source": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    }
+  },
+  "case_12": {
+    "history": {
+      "previous_window_records": 240
+    },
+    "message": "psycopg.DatabaseError: SQLSTATE 42501 on INSERT INTO finance.daily_totals; role=batch_writer; grants=[SELECT]",
+    "source": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    }
+  },
+  "case_13": {
+    "history": {
+      "previous_window_records": 240,
+      "producer_commit_minute": null
+    },
+    "message": "RuntimeError: staging guard rejected the snapshot (rule=R17, window=2025-01-15T06:00Z)",
+    "source": {
+      "object_key": "orders/2025-01-15/batch.bin",
+      "opened_objects": 1,
+      "records_read": 0
+    }
+  },
+  "case_14": {
+    "history": {
+      "previous_window_records": 240,
+      "published_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "message": "zipfile.BadZipFile: Bad magic number for file header at byte offset 0",
+    "source": {
+      "object_key": "orders/2025-01-15/batch.bin",
+      "observed_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  },
+  "case_15": {
+    "history": {
+      "previous_window_records": 240
+    },
+    "message": "OSError: [Errno 28] write(fd=4, length=65536) for stage.tmp; statvfs.f_bavail=0",
+    "source": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    }
+  },
+  "case_16": {
+    "history": {
+      "previous_window_records": 240
+    },
+    "message": "psycopg.OperationalError: SQLSTATE 40P01; Process 314 waits for ShareLock held by 315; Process 315 waits for ShareLock held by 314",
+    "source": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    }
+  },
+  "case_17": {
+    "history": {
+      "previous_window_records": 240
+    },
+    "message": "httpx.HTTPStatusError: HTTP 504 for GET https://prices.test/v2/quotes; upstream_elapsed_ms=30001",
+    "source": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    }
+  },
+  "case_18": {
+    "history": {
+      "previous_window_records": 240
+    },
+    "message": "psycopg.IntegrityError: SQLSTATE 23514 on INSERT INTO daily_metrics; row key (event_date)=(2025-01-16); bounds=[2025-01-15,2025-01-16)",
+    "source": {
+      "object_key": "orders/2025-01-15/batch.bin"
+    }
+  },
+  "case_19": {
+    "history": {
+      "previous_window_records": 240,
+      "published_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "message": "zipfile.BadZipFile: Bad magic number for file header at byte offset 0",
+    "source": {
+      "object_key": "orders/2025-01-15/batch.bin",
+      "observed_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  },
+  "case_20": {
+    "history": {
+      "previous_window_records": 240,
+      "producer_commit_minute": 17
+    },
+    "message": "RuntimeError: staging guard rejected the snapshot (rule=R17, window=2025-01-15T06:00Z)",
+    "source": {
+      "object_key": "orders/2025-01-15/batch.bin",
+      "opened_objects": 1,
+      "records_read": 58
+    }
+  }
+}

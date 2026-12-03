@@ -9,6 +9,8 @@ from pathlib import Path
 
 import httpx
 
+from scenarios.selection import case_count, dataset_directory, select_dataset
+
 VERSION = "3.3.2"
 TASK_ID = "ingest_batch"
 ROOT = Path(__file__).resolve().parent
@@ -17,9 +19,9 @@ RECORDING = ROOT / "evidence.json"
 COMPOSE = ["docker", "compose", "-f", "compose.airflow.yml"]
 
 
-def read_fixture(name):
-    path = (FIXTURES / name).resolve()
-    if not path.is_relative_to(FIXTURES.resolve()) or path.suffix != ".json":
+def read_fixture(name, fixtures=FIXTURES):
+    path = (fixtures / name).resolve()
+    if not path.is_relative_to(fixtures.resolve()) or path.suffix != ".json":
         raise ValueError("Use a JSON file inside the sandbox fixtures.")
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -162,12 +164,27 @@ def read_evidence(client, case_id, fixture):
                 select_log(client, prior_task, earlier["try_number"], "PR02_BASELINE ")
             ),
         },
-        "source_snapshot": fixture["source"],
+        "source_snapshot": (
+            json.loads(select_log(client, failed_task, latest["try_number"], "PR02_SOURCE "))
+            if "records_read" in fixture["source"] else fixture["source"]
+        ),
     }
 
 
 def capture_all():
-    fixtures = read_fixture("catalog.json")
+    version = select_dataset()
+    directory = ROOT.joinpath(*dataset_directory(version))
+    fixture_dir = directory / "fixtures"
+    configured = os.environ.get("PIPELINE_RESCUE_FIXTURE_DIR")
+    # Compose resolves bind paths relative to the repository, even when called elsewhere.
+    if configured and (ROOT.parent / configured).resolve() != fixture_dir:
+        raise ValueError("The Airflow fixture directory does not match the selected dataset.")
+    if version != "v1" and not configured:
+        raise ValueError("Set PIPELINE_RESCUE_FIXTURE_DIR to the selected dataset's fixture directory.")
+    fixtures = read_fixture("catalog.json", fixture_dir)
+    if len(fixtures) != case_count(version):
+        raise ValueError("The Airflow fixture has an unexpected case count.")
+    recording = directory / "evidence.json"
     targets = [case_identity(case_id, fixture) for case_id, fixture in sorted(fixtures.items())]
     with airflow_client() as client:
         wait_for_dags(client, targets)
@@ -180,9 +197,14 @@ def capture_all():
         wait_for_runs(client, [(dag, trial) for dag, _, trial in targets], "failed")
         print(f"Verified {len(targets)} failed trial runs.", flush=True)
         evidence = [read_evidence(client, case_id, fixture) for case_id, fixture in sorted(fixtures.items())]
-    temporary = RECORDING.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
-    temporary.replace(RECORDING)
+    content = json.dumps(evidence, indent=2, sort_keys=True) + "\n"
+    if version == "v1":
+        if recording.read_text(encoding="utf-8") != content:
+            raise ValueError("The capture differs from frozen v1 evidence.")
+    else:
+        temporary = recording.with_suffix(".json.tmp")
+        temporary.write_text(content, encoding="utf-8", newline="\n")
+        temporary.replace(recording)
     print(f"Captured task logs, states, history, DAGs and source metadata for {len(evidence)} cases.")
 
 

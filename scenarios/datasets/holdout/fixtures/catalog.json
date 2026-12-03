@@ -1,0 +1,98 @@
+{
+  "case_42": {
+    "history": {
+      "previous_window_records": 389,
+      "producer_commit_minute": null
+    },
+    "message": "RuntimeError: intake validation stopped before publishing (window=2025-05-15T14:10Z)",
+    "source": {
+      "object_key": "intake/2025-05-15/1410/q3w8.bin",
+      "opened_objects": 1,
+      "records_read": 0
+    }
+  },
+  "case_46": {
+    "history": {
+      "previous_window_records": 237,
+      "producer_commit_minute": 23
+    },
+    "message": "RuntimeError: intake validation stopped before publishing (window=2025-04-13T06:40Z)",
+    "source": {
+      "object_key": "intake/2025-04-13/0640/c9h3.bin",
+      "opened_objects": 2,
+      "records_read": 71
+    }
+  },
+  "case_53": {
+    "history": {
+      "previous_window_records": 389,
+      "producer_commit_minute": 31
+    },
+    "message": "RuntimeError: staging check deferred the selected run at cutoff (window=2025-05-10T14:10Z)",
+    "source": {
+      "object_key": "intake/2025-05-10/1410/f5x2.bin",
+      "opened_objects": 3,
+      "records_read": 152
+    }
+  },
+  "case_64": {
+    "history": {
+      "previous_window_records": 389,
+      "producer_commit_minute": null
+    },
+    "message": "RuntimeError: intake validation stopped before publishing (window=2025-05-18T14:10Z)",
+    "source": {
+      "object_key": "intake/2025-05-18/1410/v2m6.bin",
+      "opened_objects": 0,
+      "records_read": 0
+    }
+  },
+  "case_67": {
+    "history": {
+      "previous_window_records": 237,
+      "producer_commit_minute": 23
+    },
+    "message": "RuntimeError: intake validation stopped before publishing (window=2025-04-16T06:40Z)",
+    "source": {
+      "object_key": "intake/2025-04-16/0640/n8k2.bin",
+      "opened_objects": 0,
+      "records_read": 0
+    }
+  },
+  "case_72": {
+    "history": {
+      "previous_window_records": 237,
+      "producer_commit_minute": null
+    },
+    "message": "RuntimeError: staging check deferred the selected run at cutoff (window=2025-04-11T06:40Z)",
+    "source": {
+      "object_key": "intake/2025-04-11/0640/6fp7.bin",
+      "opened_objects": 0,
+      "records_read": 0
+    }
+  },
+  "case_84": {
+    "history": {
+      "previous_window_records": 389,
+      "producer_commit_minute": 31
+    },
+    "message": "RuntimeError: staging check deferred the selected run at cutoff (window=2025-05-12T14:10Z)",
+    "source": {
+      "object_key": "intake/2025-05-12/1410/k7d4.bin",
+      "opened_objects": 0,
+      "records_read": 0
+    }
+  },
+  "case_96": {
+    "history": {
+      "previous_window_records": 237,
+      "producer_commit_minute": null
+    },
+    "message": "RuntimeError: staging check deferred the selected run at cutoff (window=2025-04-19T06:40Z)",
+    "source": {
+      "object_key": "intake/2025-04-19/0640/y4q9.bin",
+      "opened_objects": 2,
+      "records_read": 0
+    }
+  }
+}

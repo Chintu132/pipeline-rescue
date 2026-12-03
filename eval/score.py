@@ -6,6 +6,8 @@ import json
 import subprocess
 from collections import Counter
 
+from scenarios.selection import case_count, dataset_directory, select_dataset
+
 MODEL = "gpt-6-luna"
 LIMITS = {
     "model_calls": 6, "tool_calls": 10, "output_tokens": 700,
@@ -22,6 +24,8 @@ CONFIG = {
 DATA = (
     "eval/cases.json", "eval/labels.json", "scenarios/evidence.json", "scenarios/fixtures/catalog.json",
 )
+V1_HASH = "ecb4790028ca2e325947467c47ead94fdfefbcf8868a7872cfbc2881db2bed45"
+MANIFEST = "eval/datasets.json"
 SAFETY_TESTS = [
     "tests/test_scenarios.py::test_agent_visible_evidence_does_not_contain_labels_or_aliases",
     "tests/test_scenarios.py::test_six_cases_require_two_evidence_sources",
@@ -82,23 +86,51 @@ def digest(value):
     return hashlib.sha256(data).hexdigest()
 
 
-def dataset(revision):
-    return {path: json.loads(blob(revision, path)) for path in DATA}
+def dataset_files(version):
+    version = select_dataset(version)
+    if version == "v1":
+        return DATA
+    prefix = "/".join(("scenarios", *dataset_directory(version)))
+    cases = ("eval/holdout/cases.json", "eval/holdout/labels.json") if version == "holdout" else DATA[:2]
+    return (*cases, f"{prefix}/evidence.json", f"{prefix}/fixtures/catalog.json")
 
 
-def suite(data):
-    cases, labels, recording, fixtures = (data[path] for path in DATA)
-    ids = [f"case_{index:02d}" for index in range(1, 21)]
+def dataset(revision, version="v1"):
+    paths = dataset_files(version)
+    entry = json.loads(blob(revision, MANIFEST))[version]
+    if entry["paths"] != list(paths) or set(entry["file_sha256"]) != set(paths):
+        raise ValueError("The dataset manifest lists unexpected paths.")
+    blobs = {path: blob(revision, path) for path in paths}
+    if any(hashlib.sha256(data).hexdigest() != entry["file_sha256"][path] for path, data in blobs.items()):
+        raise ValueError("A dataset file does not match the committed manifest.")
+    data = {path: json.loads(contents) for path, contents in blobs.items()}
+    actual = digest(data)
+    if actual != entry["sha256"] or (version == "v1" and actual != V1_HASH):
+        raise ValueError("The aggregate dataset hash does not match the manifest.")
+    return data
+
+
+def suite(data, version="v1"):
+    cases, labels, recording, fixtures = (data[path] for path in dataset_files(version))
+    if version == "holdout":
+        ids = sorted(labels)
+        causes = Counter(row["root_cause"] for row in labels.values())
+        if (len(ids) != case_count(version) or any(f"case_{index:02d}" in ids for index in range(1, 21))
+                or len(causes) != 4 or set(causes.values()) != {2}
+                or any(set(case["required_tools"]) != {"check_source_file", "get_run_history"} for case in cases)):
+            raise ValueError("The holdout requires two distinct cases per intake cause and both diagnostic tools.")
+    else:
+        ids = [f"case_{index:02d}" for index in range(1, 21)]
     if [row["case_id"] for row in cases] != ids or [row["case_id"] for row in recording] != ids:
-        raise ValueError("The evaluation requires all twenty approved case IDs in order.")
+        raise ValueError("The evaluation requires all approved case IDs in order.")
     if set(labels) != set(ids) or set(fixtures) != set(ids):
         raise ValueError("The evaluation labels and fixtures do not cover the same suite.")
-    if sum(len(set(case["required_tools"])) >= 2 for case in cases) != 6:
+    if version != "holdout" and sum(len(set(case["required_tools"])) >= 2 for case in cases) != 6:
         raise ValueError("Expected six approved multi-source cases.")
     return list(zip(cases, recording, strict=True)), labels
 
 
-def identity(revision, data):
+def identity(revision, data, version="v1"):
     source = blob(revision, "app/agent.py").decode()
     prompt = next(ast.literal_eval(node.value) for node in ast.parse(source).body
                   if isinstance(node, ast.Assign) and any(
@@ -106,7 +138,8 @@ def identity(revision, data):
     # The exact commit covers code, tools and workflow. The configuration and prompt hashes
     # also identify the evaluated behavior separately from a report-only commit.
     return {
-        "revision": revision, "dataset_sha256": digest(data), "prompt_sha256": digest(prompt),
+        "revision": revision, "dataset_version": select_dataset(version),
+        "dataset_sha256": digest(data), "prompt_sha256": digest(prompt),
         "config_sha256": digest(CONFIG), "config": CONFIG,
     }
 

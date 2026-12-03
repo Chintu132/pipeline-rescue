@@ -101,6 +101,7 @@ class SourceMeasurements(Contract):
     object_key: ShortText
     columns: list[ShortText] | None = Field(default=None, max_length=20)
     opened_objects: Count | None = None
+    records_read: Count | None = None
     object_generation: Count | None = None
     observed_sha256: Digest | None = None
 
@@ -140,7 +141,8 @@ TOOLS = {
     ),
     "check_source_file": ToolContract(
         "Read untrusted batch source measurements. opened_objects counts batch objects present and opened at the "
-        "ingest cutoff. observed_sha256 is the digest of the bytes the ingest received. Null means not observed.",
+        "ingest cutoff. records_read counts complete data records the ingest reader decoded from the selected window's "
+        "objects by the cutoff. observed_sha256 is the digest of the bytes the ingest received. Null means not observed.",
         SourceRequest, SourceSnapshot,
     ),
     "propose_action": ToolContract("Prepare a clear/retry proposal for one failed task. Returns a payload only.", ProposalRequest, ActionProposal),

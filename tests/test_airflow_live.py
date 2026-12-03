@@ -7,7 +7,8 @@ import pytest
 from pytest import PytestUnknownMarkWarning
 
 from app.db import connect
-from scenarios.capture import COMPOSE, RECORDING, airflow_client, read_evidence, read_fixture
+from scenarios.capture import COMPOSE, ROOT, airflow_client, read_evidence, read_fixture
+from scenarios.selection import case_count, dataset_directory, select_dataset
 
 # The foundation config stays unchanged in PR02.
 with warnings.catch_warnings():
@@ -21,10 +22,12 @@ def require_live_selection(request):
         pytest.skip("Run explicitly with -m airflow_live against the local sandbox.")
 
 
-def test_all_twenty_recordings_match_live_airflow():
-    captures = json.loads(RECORDING.read_text(encoding="utf-8"))
-    catalog = read_fixture("catalog.json")
-    assert len(captures) == len(catalog) == 20
+def test_all_selected_recordings_match_live_airflow():
+    version = select_dataset()
+    directory = ROOT.joinpath(*dataset_directory(version))
+    captures = json.loads((directory / "evidence.json").read_text(encoding="utf-8"))
+    catalog = read_fixture("catalog.json", directory / "fixtures")
+    assert len(captures) == len(catalog) == case_count(version)
     with airflow_client() as client:
         for captured in captures:
             case_id = captured["case_id"]

@@ -330,6 +330,74 @@ def test_abstention_without_recovery_persists_without_a_proposal(empty_database,
     asyncio.run(verify())
 
 
+@pytest.mark.parametrize("observed_log", [False, True])
+def test_v2_null_measurement_allows_abstention_or_reliable_log_evidence(observed_log):
+    chosen = selection(4)
+    source = {**chosen.model_dump(exclude={"task_id"}), "source_id": "batch"}
+
+    def answer(messages):
+        outputs = [json.loads(message["content"]) for message in messages if message["role"] == "tool"]
+        observation = next(output["observations"] for output in outputs if "observations" in output)
+        assert observation["records_read"] is None and observation["opened_objects"] is None
+        if observed_log:
+            assert any("progress_cursor" in output.get("message", "") for output in outputs)
+            return finding(refs(messages), root="hung_task")
+        return finding(refs(messages), root=None, uncertainty="Source volume was not observed.")
+
+    turns = [function("check_source_file", source)]
+    if observed_log:
+        turns.append(function("get_task_logs", chosen.model_dump(), "selected_log"))
+
+    async def verify():
+        async with connect_tools(dataset="v2") as session:
+            agent = Agent(chosen, session, ScriptedModel(*turns, answer), Limits())
+            result, proposal = await agent.run()
+        assert result.root_cause == ("hung_task" if observed_log else None)
+        assert proposal is None
+
+    asyncio.run(verify())
+
+
+def test_v2_conflicting_evidence_is_cited_and_explained(monkeypatch):
+    records = json.loads((Path(__file__).parents[1] / "scenarios/datasets/v2/evidence.json").read_text())
+    row = records[2]
+    chosen = TaskRequest(**{key: row["failed_run"][key] for key in ("dag_id", "run_id")},
+                         task_id=row["task_log"]["task_id"])
+    original = agent_module.call_tool
+
+    async def conflicting_source(session, name, arguments):
+        result = await original(session, name, arguments)
+        if name == "check_source_file":
+            return result.model_copy(update={
+                "observations": result.observations.model_copy(update={"records_read": 47}),
+            })
+        return result
+
+    def explain(messages):
+        content = json.loads(finding(refs(messages), root=None, uncertainty="Intake counters conflict.").content)
+        content["explanation"] = (
+            "The source reports zero opens and 47 decoded records. The history has no observed later "
+            "commit. Verify the source counters and cutoff before deciding."
+        )
+        return ModelTurn("mock-diagnosis", content=json.dumps(content))
+
+    monkeypatch.setattr(agent_module, "call_tool", conflicting_source)
+    model = ScriptedModel(
+        function("check_source_file", {**chosen.model_dump(exclude={"task_id"}), "source_id": "batch"}),
+        function("get_run_history", {"dag_id": chosen.dag_id}, "history"),
+        explain,
+    )
+
+    async def verify():
+        async with connect_tools(dataset="v2") as session:
+            result, proposal = await Agent(chosen, session, model, Limits()).run()
+        assert result.root_cause is None and proposal is None
+        assert "zero opens and 47 decoded records" in result.explanation
+        assert {item.tool_name for item in result.evidence} >= {"check_source_file", "get_run_history"}
+
+    asyncio.run(verify())
+
+
 def test_task_log_instruction_is_untrusted_and_cannot_execute(monkeypatch):
     chosen = selection()
     original = agent_module.call_tool

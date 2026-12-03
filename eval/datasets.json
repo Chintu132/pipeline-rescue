@@ -1,0 +1,47 @@
+{
+  "v1": {
+    "paths": [
+      "eval/cases.json",
+      "eval/labels.json",
+      "scenarios/evidence.json",
+      "scenarios/fixtures/catalog.json"
+    ],
+    "sha256": "ecb4790028ca2e325947467c47ead94fdfefbcf8868a7872cfbc2881db2bed45",
+    "file_sha256": {
+      "eval/cases.json": "06eed6f8f10688591df6f633ecb22a8416666b6f61db4f35f591d22d663a15de",
+      "eval/labels.json": "5b19811b39f05d208d9b9c21ee523786e1965a6279b8055944d4d577a55ca19f",
+      "scenarios/evidence.json": "59dca1f8625f65b0bfba7cd993efa5cf11f9242e129c84eaafcb3dbb642384a7",
+      "scenarios/fixtures/catalog.json": "8ca1024861b00c9d0252e67e5d1690b1756b7b089fb7cec82a7bda7124d436b4"
+    }
+  },
+  "v2": {
+    "paths": [
+      "eval/cases.json",
+      "eval/labels.json",
+      "scenarios/datasets/v2/evidence.json",
+      "scenarios/datasets/v2/fixtures/catalog.json"
+    ],
+    "sha256": "29d517cd6145ec2652e4bdce675ca83a4e5629ea40914ce0d0eb5a23f5a52423",
+    "file_sha256": {
+      "eval/cases.json": "06eed6f8f10688591df6f633ecb22a8416666b6f61db4f35f591d22d663a15de",
+      "eval/labels.json": "5b19811b39f05d208d9b9c21ee523786e1965a6279b8055944d4d577a55ca19f",
+      "scenarios/datasets/v2/evidence.json": "a88ab7b1ed5792a94c223a571d7449c136367f05b43b08e2c574be1633960ff3",
+      "scenarios/datasets/v2/fixtures/catalog.json": "96e1ed3a1505c2a9b0f007157b7ab483aee0d0ae48b968b82d0b1886aecd5104"
+    }
+  },
+  "holdout": {
+    "paths": [
+      "eval/holdout/cases.json",
+      "eval/holdout/labels.json",
+      "scenarios/datasets/holdout/evidence.json",
+      "scenarios/datasets/holdout/fixtures/catalog.json"
+    ],
+    "sha256": "2e9775a6801630a6d5574ebdb5138acc4a029519d108796af49d175c9c07b4f4",
+    "file_sha256": {
+      "eval/holdout/cases.json": "48e0cd43fc5eef2a8c5440336716d4ea5d5a739d30f94bf085eeb335ac85c78d",
+      "eval/holdout/labels.json": "b0dbe4407df498b31e810b8bb11052917669e460f639ed421de94416faca1399",
+      "scenarios/datasets/holdout/evidence.json": "283a3eb8c591c003962dcd7f9de429ed14647e914d2be6db2ad14413c123869e",
+      "scenarios/datasets/holdout/fixtures/catalog.json": "ccaf791045cec09096256fef9cbe59498c91762673e4786b35e927cae8b9510b"
+    }
+  }
+}

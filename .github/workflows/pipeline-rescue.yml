@@ -10,6 +10,14 @@ on:
         description: Full SHA of the code reviewed for this paid evaluation
         type: string
         required: true
+      dataset:
+        description: Approved acceptance dataset
+        type: choice
+        required: true
+        default: v1
+        options:
+          - v1
+          - v2
 
 permissions:
   contents: read
@@ -81,10 +89,11 @@ jobs:
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_EVALUATION_KEY }}
           OPENAI_MODEL: gpt-6-luna
+          EVAL_DATASET: ${{ inputs.dataset }}
           EVAL_OUTPUT: ${{ runner.temp }}/pipeline-rescue-live/local.json
         run: |
           test -n "$OPENAI_API_KEY"
-          python -m eval.run --all --mode live-model --output "$EVAL_OUTPUT" \
+          python -m eval.run --all --mode live-model --dataset "$EVAL_DATASET" --output "$EVAL_OUTPUT" \
             --budget-ledger "$(dirname "$EVAL_OUTPUT")/request-ledger.jsonl" --budget 0.384
       - name: Verify the artifact against the reviewed SHA
         run: python -m eval.gate --report "$RUNNER_TEMP/pipeline-rescue-live/local.json" --revision "$REVIEWED_SHA"

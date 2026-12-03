@@ -40,7 +40,10 @@ services:
     mem_limit: 2048m
     volumes:
       - ./airflow/dags:/opt/airflow/dags:ro
-      - ./scenarios/fixtures:/opt/airflow/fixtures:ro
+      - type: bind
+        source: ${PIPELINE_RESCUE_FIXTURE_DIR:-./scenarios/fixtures}
+        target: /opt/airflow/fixtures
+        read_only: true
       - airflow-home:/opt/airflow
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/api/v2/monitor/health"]

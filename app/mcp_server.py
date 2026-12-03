@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from adapters.airflow import AirflowAdapter
 from adapters.replay import AdapterError, ReplayAdapter
 from app.tool_contracts import TOOLS
+from scenarios.selection import select_dataset
 
 TOOL_DEADLINE_SECONDS = 15
 
@@ -70,7 +71,11 @@ async def main():
     mode = os.environ.get("PIPELINE_RESCUE_ADAPTER", "replay")
     if mode not in {"replay", "airflow"}:
         raise SystemExit("Choose the replay or airflow adapter.")
-    adapter = AirflowAdapter() if mode == "airflow" else ReplayAdapter()
+    try:
+        dataset = select_dataset()
+    except ValueError as error:
+        raise SystemExit(str(error)) from None
+    adapter = AirflowAdapter(dataset) if mode == "airflow" else ReplayAdapter(dataset)
     server = make_server(adapter)
     try:
         async with stdio_server() as (reader, writer):

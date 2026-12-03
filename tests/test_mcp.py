@@ -13,6 +13,7 @@ from mcp.shared.exceptions import McpError
 
 from app.db import connect
 from app.mcp_client import call_tool, connect_tools
+from scenarios.selection import dataset_directory, select_dataset
 
 ROOT = Path(__file__).resolve().parents[1]
 RECORDS = json.loads((ROOT / "scenarios/evidence.json").read_text())
@@ -57,10 +58,48 @@ def test_stdio_discovers_and_calls_exactly_six_tools():
             assert results["get_dag_structure"]["tasks"] == FIRST["dag_structure"]
             assert results["get_run_history"]["reference"]["state"] == "success"
             assert results["check_source_file"]["untrusted"] is True
+            revised = results["check_source_file"]["observations"]
+            assert revised.pop("records_read") is None
+            original_fields = ("object_key", "columns", "opened_objects", "object_generation", "observed_sha256")
+            assert revised == {name: FIRST["source_snapshot"].get(name) for name in original_fields}
             assert results["propose_action"] == {
                 "dag_id": DAG, "run_id": RUN, "task_id": TASK, "action": "clear_retry", "map_index": -1,
                 "expected_state": {"state": "failed", "try_number": 1},
             }
+    asyncio.run(verify())
+
+
+@pytest.mark.parametrize(("dataset", "size"), [("v2", 20), ("holdout", 8)])
+def test_stdio_exposes_only_selected_recordings_and_never_holdout_answers(dataset, size):
+    records = json.loads((ROOT.joinpath("scenarios", *dataset_directory(dataset), "evidence.json")).read_text())
+
+    async def verify():
+        async with connect_tools(dataset=dataset) as session:
+            runs = (await call_tool(session, "get_failed_runs", {})).runs
+            assert [(run.dag_id, run.run_id) for run in runs] == [
+                (row["failed_run"]["dag_id"], row["failed_run"]["run_id"]) for row in records
+            ]
+            assert len(runs) == size
+            assert (await session.call_tool("read_file", {"path": "eval/holdout/labels.json"})).isError
+            old = RECORDS[2]["failed_run"]
+            assert (await session.call_tool("get_task_logs", {
+                "dag_id": old["dag_id"], "run_id": old["run_id"], "task_id": TASK,
+            })).isError
+            results = [await invoke_case(session, row) for row in records]
+            assert [result["check_source_file"]["observations"]["records_read"] for result in results] == [
+                row["source_snapshot"].get("records_read") for row in records
+            ]
+            assert_evidence_isolation(results)
+
+    asyncio.run(verify())
+
+
+def test_stdio_rejects_an_unknown_dataset_before_launch():
+    async def verify():
+        with pytest.raises(ValueError, match="Choose dataset"):
+            async with connect_tools(dataset="../eval/holdout"):
+                pytest.fail("No MCP connection should be opened.")
+
     asyncio.run(verify())
 
 
@@ -203,13 +242,16 @@ def table_counts():
 
 
 @pytest.mark.skipif(os.environ.get("PR03_LIVE") != "1", reason="Set PR03_LIVE=1 with the local sandbox running.")
-def test_live_and_replay_stdio_match_for_twenty_cases_and_proposals_leave_state_unchanged():
+def test_live_and_replay_stdio_match_for_selected_cases_and_proposals_leave_state_unchanged():
+    dataset = select_dataset()
+    records = json.loads(ROOT.joinpath("scenarios", *dataset_directory(dataset), "evidence.json").read_text())
+
     async def verify():
         before = table_counts()
         async with connect_tools("airflow") as live, connect_tools() as replay:
             assert (await call_tool(live, "get_failed_runs", {})) == (await call_tool(replay, "get_failed_runs", {}))
             all_live = []
-            for row in RECORDS:
+            for row in records:
                 expected = await invoke_case(replay, row)
                 observed = await invoke_case(live, row)
                 assert observed == expected, row["case_id"]
