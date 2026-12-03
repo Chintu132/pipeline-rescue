@@ -4233,6 +4233,14 @@ Claude issued GO for the remediation in `review/PR07-remediation-review.md`. The
 
 The tested implementation is `84f3de64862cfd4a9973802cf5cfdd57e140a7f3`. The run uses the shared $0.50 cumulative cap and $0.384 reservation, all 20 v2 cases, zero retries, and no holdout. Claude must independently re-score the evidence before any merge or PR08 work.
 
+#### v2 attempt-02 (PR07) — stopped at preflight
+
+The authorization commit is `13b39031cb0f9c7b5e6686d9251ffa4366ba3182`. The check against implementation `84f3de64862cfd4a9973802cf5cfdd57e140a7f3` showed no executable changes and no tracked edits. The preflight reached its final pricing assertion after verifying the v2 digest, 20 cases, an absent output directory, the pinned model and SDK, and the $0.077501875 starting ledger with $0.038498125 headroom after the $0.384 reservation.
+
+`python -c "import runpy; runpy.run_path('../../work/pr07-v2-attempt02-preflight.py',run_name='__main__')"` exited 1 with `decimal.InvalidOperation: ConversionSyntax`. The local preflight checker tried to convert the pricing date and URL to decimals. The pinned numeric rates agree with the [official OpenAI GPT-6 Luna model page](https://developers.openai.com/api/docs/models/gpt-6-luna).
+
+The approved instructions require stopping after a preflight failure. No model requests were made. The runner and gate were not invoked, the attempt directory was not created, and the ledger and historical evidence stayed unchanged. There is no result for Claude to re-score. PR07 remains unmerged and PR08 remains pending.
+
 ### PR08
 
 Not run. No test output.
