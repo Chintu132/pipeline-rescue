@@ -4490,6 +4490,25 @@ D2 failed. The incident feed wraps MCP startup and listing in a 20-second timeou
 
 No paid model requests. A protected Git diff and the evaluation gate confirmed the same model fingerprint `d6264e5ce01fccef95245a65fcf0981bb3a9fa0883b9bc47234fd179a79ef368`. The journal, datasets, baseline and historical recordings are unchanged. The recorded-only browser test sent no diagnosis or recovery POST. The earlier constrained-host incident-feed timeout is a separate deployment issue. Cloud Run deployment and hosted verification remain pending.
 
+### CP3 corrected publication and Cloud Run readiness
+
+Published the approved evidence commit `c5a6445ad2d182dd39a3a73121b9d4f335336a59` to [public GitHub main](https://github.com/Chintu132/pipeline-rescue) with a fast-forward push (exit 0). The tested application revision is `92a84d57cedbdc21da12c08e8756d374c3b2e4de`. Only this file differs between those two commits. The remote had one ref, all 12 README links returned HTTP 200, and GitHub Actions showed zero runs. Existing untracked review files were kept out of the publication.
+
+| Check on December 3, 2026 (Eastern) | Exit | Result |
+|---|---|---|
+| Recorded-only Docker API audit | 0 | 20/20 responses matched the preserved demo bundle. All contained citations and an MCP trace. Seventeen contained read-only proposals. No model key was configured. |
+| History and private file checks in a clean checkout | 0 | 61 commits. The 114 matches were occurrences of the known fake test key. No other credential-pattern matches. Local credentials and private interview material stayed outside Git. |
+| `python -m pytest -q` in the clean publication checkout | 0 | `147 passed, 7 skipped in 412.18s (0:06:52)`. The matching tested code previously passed the four opt-in Airflow tests separately. |
+| `python -m eval.gate` on the publication candidate | 0 | `18 passed in 23.94s`; Tier 1 reused v2 attempt 02 and retained its historical gate result. |
+| Local Docker at 1 vCPU, 512 MiB, assuming the planned Cloud Run profile | 0 | App and database healthy. Three cases returned six evidence HTTP 200 responses. Details took 1.197–1.652 seconds. Replay took 0.007–0.010 seconds. No OOM kill or restart. Normal local settings restored. |
+| `docker image save` and OCI layer accounting | 0 | Matching Linux/amd64 image contained 75,096,092 gzip-compressed layer bytes (about 0.070 GiB). |
+
+The behavioral fingerprint remains `d6264e5ce01fccef95245a65fcf0981bb3a9fa0883b9bc47234fd179a79ef368`. The runner, datasets, baseline, model code and historical reports are unchanged. No paid model requests occurred.
+
+Prepared Google Cloud SDK 594.0.1 from the official checksum-verified Windows archive and verified workspace Neon CLI 9.12.4. Neither CLI had an active signed-in account. Projects, billing configuration, IAM and cap eligibility require owner sign-in. Provisioning requires explicit owner approval. The chosen plan is 1 vCPU and 512 MiB in us-central1, request-based billing, zero minimum and one maximum, HTTPS, a dedicated runtime identity and a versioned Secret Manager database reference. The app would use Neon Free and recorded v2 data with no model key. The expected monthly cost is approximately $0 within shared allowances. A project-wide $1 alert and a separate Cloud Run-only $1 spend cap where eligible are planned. The alert only notifies. The cap can lag and excludes other services.
+
+No cloud resources were provisioned and actual hosting cost remains $0. There is no hosted URL or hosted verification. The reusable privately deployed script, verification script, pricing and operating instructions are in the local CP3 Cloud Run handoff.
+
 ## Live evaluation and deployment evidence
 
 The v1 attempts remain archived. The authorized v2 acceptance and supplementary holdout evidence is reported separately above. The owner approved v2 after Claude issued GO. The independently reviewed historical reports are preserved. Option D reuse evidence and review status are recorded above. Deployment remains pending.
