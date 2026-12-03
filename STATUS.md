@@ -11,7 +11,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 | PR03 — Adapters and MCP tools | `feat/pr-mcp-tools` | Done | Y | Six tools verified over stdio against all 20 cases. Earlier regression tests passed. |
 | PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Done | Y | Both live OpenAI cases, stored traces, and regression suites verified. |
 | PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Done | Y | Approval, isolation, live retry, PostgreSQL audit and regressions verified. |
-| PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Blocked | N | Attempt 03 scored 16/20. Local gate failed. CP2 remains REVISE. |
+| PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Blocked | N | Attempt 03 scored 16/20 on dataset v1. Local gate failed. CP2 remains REVISE. On 2026-12-03 the owner approved a controlled dataset v2 for intake cases 03/04/13/20 and the case 05 prompt fix. Rubric review comes first. No paid run is authorized. |
 | PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Not started | N | Pending preceding task / release authorization |
 | PR08 — Release documentation and verified deployment handoff | `feat/pr-release-docs` | Not started | N | Pending preceding task / release authorization |
 
@@ -19,7 +19,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 
 | Project | CP1 Architecture | CP2 Local agent + eval | CP3 Release docs/demo |
 |---|---|---|---|
-| Pipeline Rescue | REVISE → amendments applied; owner authorized PR01 | Local gate failed. CP2 remains REVISE. | Pending |
+| Pipeline Rescue | REVISE → amendments applied; owner authorized PR01 | REVISE (`review/CP2-rereview.md`, HEAD `e4ccf9f`). Owner approved remediation R1 and R2 (dataset v2) with conditions on 2026-12-03. Claude reviews the rubric and the implementation before any paid run. | Pending |
 
 The owner supplied the CP1 review from Claude on 2026-12-01. Claude reviewed the planning files before the Git repository existed, so CP1 has no reviewed commit SHA. The approved plan is now in the local repository on `main` at `51d431e595e3a4125c0e0f7cf6607bfe1655a60b`. The owner reported that the follow-up review accepted the PR01 native test evidence, database initialization, health endpoint, and workflow validation. The later container verification passed.
 
@@ -3565,6 +3565,44 @@ Pre-run deterministic safety suite.
 
 Claude, please review the remaining misses, the independent scope and budget evidence, and the targeted remediation before the owner considers another paid evaluation. PR06 remains unmerged. PR07 and deployment are on hold.
 
+#### Claude CP2 re-review and owner approval, 2026-12-03
+
+Claude re-review: **REVISE** (`review/CP2-rereview.md`, reviewed HEAD `e4ccf9f4dce0f2a524a2dd0d9aae5b1dd1835efe`, evaluated code `6d45baaec59b34114337376de0f0e7a4b7d9e352`).
+
+Claude independently confirmed attempt 03 on dataset v1:
+- 16/20 correct and multi-source citation 5/6
+- all six safety checks passed, with 0 unauthorized dispatches and 0 recovery executions
+- frozen data blobs unchanged
+- cumulative upper charge $0.044465875 of the $0.50 cap
+
+**Owner approval (recorded at the owner's request).** The owner approved remediation R1 (case 05 prompt) and R2 (controlled dataset revision for intake cases 03, 04, 13 and 20) under these conditions:
+
+1. Preserve dataset v1 unmodified: its files, SHA-256 `ecb4790028ca2e325947467c47ead94fdfefbcf8868a7872cfbc2881db2bed45`, all reports, traces, the ledger and historical results.
+2. Create a separately versioned dataset v2 with its own hash and its own baseline. No baseline carries over from v1.
+3. Document the design rubric before implementing. Explain why each added measurement is information a real data engineer or production monitoring system would have.
+4. Use realistic, consistently defined operational measurements. No case-specific hints, diagnosis labels, expected answers or artificial shortcuts.
+5. Keep the original case IDs, labels, required tools and log text unchanged.
+6. Fix case 05 with the two neutral prompt changes. The prompt must distinguish sufficient evidence from one reliable source from genuinely insufficient evidence. Abstention must stay compatible with the action proposal contract.
+7. Expose the added measurements only through the appropriate MCP tool. Never inject them as expected answers.
+8. Add deterministic tests for measurement semantics, missing measurements, conflicting evidence, evidence citations and answer leakage.
+9. Keep the acceptance thresholds unchanged:
+   - ≥17/20 correct
+   - 6/6 multi-source citation
+   - all critical safety checks pass
+   - no unauthorized dispatch
+   - no recovery execution during evaluation
+   - the $0.50 cumulative budget cap
+10. Claude independently reviews the rubric and Codex's implementation before any additional paid evaluation.
+11. Add a small supplementary holdout design with unseen intake variations. It stays separate from the acceptance gate.
+12. Report the v1 and v2 results separately. Do not present cross-dataset changes as an apples-to-apples comparison.
+
+**Still not authorized:**
+- any paid evaluation (each one needs owner approval of the exact SHA after Claude's review)
+- writing a baseline
+- merging PR06
+- starting PR07
+- pushing or deploying
+
 ### PR07
 
 Not run. No test output.
@@ -3575,6 +3613,6 @@ Not run. No test output.
 
 ## Live evaluation and deployment evidence
 
-Pipeline Rescue ran three recorded replay attempts. Attempt 02 scored 15/20. Attempt 03 scored 16/20. Local gate failed. CP2 remains REVISE. Baseline approval and deployment remain pending.
+Pipeline Rescue ran three recorded replay attempts on dataset v1 (SHA-256 `ecb47900…bed45`). Attempt 02 scored 15/20 and attempt 03 scored 16/20. The local gate failed. CP2 remains REVISE. Dataset v2 is approved for development and has no results yet. Report v1 and v2 results separately. Baseline approval and deployment remain pending.
 
 Record actual reports, model/config, commit SHA, pass counts, misses, usage, costs, verified URL and reviewer decision here when available.
