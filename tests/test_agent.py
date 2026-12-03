@@ -2,12 +2,16 @@ import asyncio
 import json
 from pathlib import Path
 
+import httpx
 import httpx2
 import pytest
 from openai import AsyncOpenAI
 
 import app.agent as agent_module
 from app.agent import Agent, AgentFailure, Limits, PREFLIGHT_GRAPH_ID, SYSTEM_PROMPT
+from app.db import connect, initialize_schema
+from app.incidents import configured_model
+from app.main import app
 from app.mcp_client import connect_tools
 from app.model_client import DEFAULT_MODEL, RESPONSE_FORMAT, FunctionCall, ModelFailure, ModelTurn, OpenAIModel, usage_for
 from app.tool_contracts import DagStructure, TaskRequest
@@ -269,6 +273,61 @@ def test_prompt_states_tool_scope_and_cross_source_citation():
     assert "Compare observations across tools" in SYSTEM_PROMPT
     assert "Cite every evidence_id your conclusion relies on." in SYSTEM_PROMPT
     assert "server-verified DAG graph is already provided" in SYSTEM_PROMPT
+
+
+def test_prompt_states_null_measurement_and_abstention_rules():
+    assert "If root_cause is null, request_recovery must be false." in SYSTEM_PROMPT
+    assert (
+        "A null measurement means it was not observed and does not count against a cause that one "
+        "reliable observation, such as the task log, establishes on its own; abstain only when no "
+        "observation establishes a cause."
+    ) in SYSTEM_PROMPT
+
+
+def test_abstention_with_recovery_is_invalid_without_repair_or_retry():
+    model = ScriptedModel(finding([], root=None, recovery=True, uncertainty="Evidence is insufficient."))
+
+    async def verify():
+        async with connect_tools("replay") as session:
+            agent = Agent(selection(), session, model, Limits())
+            with pytest.raises(AgentFailure, match="^invalid_diagnosis$"):
+                await agent.run()
+        assert len(model.requests) == 1
+        assert agent.proposal is None
+        assert [step.tool for step in agent.trace if step.kind == "tool"] == [
+            "get_failed_runs", "get_dag_structure",
+        ]
+
+    asyncio.run(verify())
+
+
+def test_abstention_without_recovery_persists_without_a_proposal(empty_database, monkeypatch):
+    initialize_schema()
+    model = ScriptedModel(finding([], root=None, recovery=False, uncertainty="Evidence is insufficient."))
+
+    async def scripted_model():
+        yield model
+
+    monkeypatch.setitem(app.dependency_overrides, configured_model, scripted_model)
+    monkeypatch.setenv("PIPELINE_RESCUE_ADAPTER", "replay")
+
+    async def verify():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://pipeline-rescue.test") as client:
+            assert (await client.post("/sessions")).status_code == 204
+            response = await client.post("/incidents", json=selection().model_dump())
+            assert response.status_code == 201
+            incident = response.json()
+            assert (await client.get(f"/incidents/{incident['incident_id']}")).json() == incident
+        assert len(model.requests) == 1
+        assert incident["diagnosis"]["root_cause"] is None
+        assert incident["diagnosis"]["uncertainty"] == "Evidence is insufficient."
+        assert incident["proposal_id"] is None
+        with connect() as database:
+            assert database.execute("SELECT count(*) FROM action_proposals").fetchone() == (0,)
+            assert database.execute("SELECT count(*) FROM action_events").fetchone() == (0,)
+
+    asyncio.run(verify())
 
 
 def test_task_log_instruction_is_untrusted_and_cannot_execute(monkeypatch):
