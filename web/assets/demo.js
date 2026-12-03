@@ -33,17 +33,22 @@ function title(value) {
 }
 
 async function api(path, options = {}) {
-  const response = await fetch(path, {
-    ...options, credentials: "same-origin", cache: "no-store",
-    headers: options.body ? {"Content-Type": "application/json"} : undefined,
-  });
-  const payload = response.status === 204 ? null : await response.json();
+  let response;
+  try {
+    response = await fetch(path, {
+      ...options, credentials: "same-origin", cache: "no-store",
+      headers: options.body ? {"Content-Type": "application/json"} : undefined,
+    });
+  } catch (_) {
+    throw new Error("network_unavailable");
+  }
   if (!response.ok) {
+    const payload = await response.json().catch(() => null);
     const failure = new Error(payload?.detail?.code || "request_failed");
     failure.status = response.status;
     throw failure;
   }
-  return payload;
+  return response.status === 204 ? null : response.json();
 }
 
 function post(path, value) {
@@ -62,7 +67,7 @@ function paintContext() {
   $("adapter-label").textContent = mode === "airflow" ? "Airflow sandbox" : "Replay mode";
   $("dataset-label").textContent = "Dataset " + dataset;
   $("acceptance-value").textContent = metrics.acceptance.correct + " / " + metrics.acceptance.cases;
-  $("acceptance-detail").textContent = metrics.acceptance.citations + " required multi-source citations";
+  $("acceptance-detail").textContent = "Dataset v2 · " + metrics.acceptance.citations + " required multi-source citations";
   $("holdout-value").textContent = metrics.holdout.correct + " / " + metrics.holdout.cases;
   $("model-state").textContent = allowance.live_available ? "Live AI available" : "Recorded fallback";
   const micros = value => "$" + (value / 1e6).toFixed(4);
@@ -90,7 +95,7 @@ function paintRuns() {
     button.type = "button";
     button.setAttribute("aria-current", String(run.run_id === state.selected?.run_id));
     button.append(node("strong", title(run.dag_id)), node("small", run.run_id));
-    button.onclick = () => choose(run);
+    button.onclick = () => choose(run, true);
     return button;
   }));
   if (!rows.length) $("incident-list").append(node("p", "No matching failed runs."));
@@ -237,7 +242,7 @@ function selectionQuery(selection) {
   return new URLSearchParams(selection).toString();
 }
 
-async function choose(run) {
+async function choose(run, scrollToIncident = false) {
   const generation = ++state.generation;
   state.selected = {dag_id: run.dag_id, run_id: run.run_id, task_id: "ingest_batch"};
   state.result = null;
@@ -257,6 +262,9 @@ async function choose(run) {
   showNotice("");
   paintTrace([]);
   paintRecovery();
+  if (scrollToIncident && window.matchMedia("(max-width: 700px)").matches) {
+    $("incident-title").scrollIntoView({block: "start"});
+  }
   const selection = state.selected;
   try {
     const evidence = await api("/demo/details?" + selectionQuery(selection));
@@ -310,7 +318,8 @@ async function investigate(forceRecorded = false) {
     if (state.generation === generation) showNotice("Live investigation complete.");
   } catch (error) {
     if (state.generation !== generation) return;
-    if (useLive && (availability[error.message] || error.status === 502 || error.status === 504)) {
+    if (useLive && (availability[error.message] || error.message === "network_unavailable"
+        || [502, 503, 504].includes(error.status))) {
       try {
         await showRecording(selected, generation, availability[error.message] || "Live AI unavailable. Showing the recording.");
         return;

@@ -94,8 +94,8 @@ pre { background: #17243a; color: #ecf4ff; margin: 0; padding: 11px 10px; border
 }
 @media (max-width: 700px) {
   .workspace { grid-template-columns: 1fr; }
-  .rail { position: static; height: auto; max-height: 270px; }
-  #incident-list { max-height: 85px; }
+  .rail { position: static; height: auto; }
+  #incident-list { max-height: 40vh; }
   .metrics, .evidence-grid { grid-template-columns: 1fr; }
   .topbar, .incident { align-items: flex-start; flex-direction: column; }
   .brand { padding-bottom: 10px; } .rail-section { margin-top: 10px; }

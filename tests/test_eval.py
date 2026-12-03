@@ -284,8 +284,39 @@ def test_cli_accepts_complete_reports_and_rejects_incomplete_reports(tmp_path):
     partial = {**copy.deepcopy(report), "complete": False}
     for outcome, expected in ((report, 0), (partial, 1)):
         report_path.write_text(json.dumps(outcome), encoding="utf-8")
-        result = subprocess.run([sys.executable, "-m", "eval.gate", "--report", str(report_path)], check=False)
+        result = subprocess.run(
+            [sys.executable, "-m", "eval.gate", "--report", str(report_path),
+             "--baseline", str(tmp_path / "no-baseline.json")],
+            check=False,
+        )
         assert result.returncode == expected
+
+
+@pytest.mark.parametrize(("version", "wrong", "exit_code", "message"), [
+    ("v2", (), 0, "Approved baseline held"),
+    ("v1", (), 1, "Dataset version differs"),
+    ("v2", ("case_01",), 1, "Accuracy regressed against the approved 20/20 baseline"),
+])
+def test_cli_enforces_approved_v2_baseline(tmp_path, version, wrong, exit_code, message):
+    report, traces, revision = make_report(wrong, version=version)
+    assert report["totals"]["correct"] == 20 - len(wrong)
+    report_path = tmp_path / "local.json"
+    report_path.write_text(json.dumps(report), encoding="utf-8")
+    (tmp_path / "traces.json").write_text(json.dumps(traces), encoding="utf-8")
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps({
+        "status": "approved", "dataset_version": "v2", "dataset_sha256": digest(dataset(revision, "v2")),
+        "correct": 20,
+    }), encoding="utf-8")
+
+    result = subprocess.run(
+        [sys.executable, "-m", "eval.gate", "--report", str(report_path), "--revision", revision,
+         "--baseline", str(baseline)],
+        capture_output=True, text=True, check=False,
+    )
+
+    assert result.returncode == exit_code
+    assert message in (result.stderr if exit_code else result.stdout)
 
 
 def test_runner_requires_an_explicit_dataset_before_opening_a_model(tmp_path):
