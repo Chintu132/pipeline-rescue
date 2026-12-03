@@ -4225,6 +4225,14 @@ The four deterministic-suite skips were the two opt-in Airflow checks, one MCP l
 
 The v2 dataset SHA-256 remains `29d517cd6145ec2652e4bdce675ca83a4e5629ea40914ce0d0eb5a23f5a52423`. The shared ledger remains at a $0.077501875 cumulative upper charge with $0.422498125 remaining before the $0.384 reservation. The next v2 output location is absent. No paid requests ran. Independent review, separate owner authorization and a qualifying new v2 report remain required before merging PR07.
 
+#### PR07 v2 attempt-02 authorization — 2026-12-03
+
+Claude issued GO for the remediation in `review/PR07-remediation-review.md`. The owner stated:
+
+> I authorize exactly one fresh v2 evaluation under the conditions specified in review/PR07-remediation-review\.md.
+
+The tested implementation is `84f3de64862cfd4a9973802cf5cfdd57e140a7f3`. The run uses the shared $0.50 cumulative cap and $0.384 reservation, all 20 v2 cases, zero retries, and no holdout. Claude must independently re-score the evidence before any merge or PR08 work.
+
 ### PR08
 
 Not run. No test output.
