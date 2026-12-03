@@ -11,15 +11,20 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
-from eval.score import DATA, LIMITS, MAX_REQUESTS, MODEL, SAFETY_KEYS, dataset, digest, git, identity, score_case, suite, totals
+from eval.score import (
+    LIMITS, MAX_REQUESTS, MODEL, SAFETY_KEYS, dataset, digest, evidence_intact, git, identity,
+    scope_enforced, score_case, suite, totals,
+)
 
 MINIMUM_CORRECT = 17
 RELEVANT_DIRS = ("adapters/", "prompts/", "app/prompts/", "eval/", "scenarios/", "airflow/dags/", "sql/")
 RELEVANT_FILES = {
     "app/config.py", "app/model_client.py", "app/schemas.py", "app/incidents.py", "app/trace.py",
     "app/tool_contracts.py", "pyproject.toml", ".env.example", ".github/workflows/pipeline-rescue.yml",
-    "tests/test_eval.py",
+    "tests/test_agent.py", "tests/test_eval.py", "tests/test_scenarios.py", "sitecustomize.py", "usercustomize.py",
 }
+DOCUMENTS = {"README.md", "STATUS.md", "ARCHITECTURE.md", "TASKS.md", "CODEX_INSTRUCTIONS.md"}
+SHA = re.compile(r"[0-9a-f]{40}")
 
 
 class GateFailure(ValueError):
@@ -34,9 +39,42 @@ def require(condition, message):
 def relevant(paths):
     return any(
         path in RELEVANT_FILES or path.startswith(("app/agent", "app/mcp"))
-        or (path.startswith(RELEVANT_DIRS) and not path.startswith("eval/reports/"))
+        or (path.startswith(RELEVANT_DIRS) and not record_path(path))
         for path in paths
     )
+
+
+def record_path(path):
+    return (
+        path in DOCUMENTS or bool(re.fullmatch(r"(?:docs|review)/[a-zA-Z0-9_./-]+\.md", path))
+        or bool(re.fullmatch(r"eval/reports/[a-zA-Z0-9_./-]+\.(?:json|jsonl|md|txt)", path))
+    )
+
+
+def revision_matches(tested, reviewed):
+    """Accept a straight chain of regular documentation or report changes."""
+    if not isinstance(tested, str) or not SHA.fullmatch(tested) or not SHA.fullmatch(reviewed):
+        return False
+    if tested == reviewed:
+        return True
+    if subprocess.run(
+        ["git", "merge-base", "--is-ancestor", tested, reviewed], capture_output=True, check=False,
+    ).returncode:
+        return False
+    chain = git("rev-list", "--first-parent", "--parents", f"{tested}..{reviewed}").decode().splitlines()
+    parent = None
+    for row in chain:
+        parts = row.split()
+        if len(parts) != 2:
+            return False
+        commit, parent = parts
+        diff = git("diff-tree", "--no-commit-id", "--raw", "-z", "-r", "--no-renames", parent, commit)
+        entries = diff.decode().rstrip("\0").split("\0") if diff else []
+        for header, path in zip(entries[::2], entries[1::2], strict=True):
+            modes = header[1:].split()[:2]
+            if not record_path(path) or any(mode not in {"000000", "100644"} for mode in modes):
+                return False
+    return parent == tested
 
 
 def read_json(path):
@@ -45,9 +83,11 @@ def read_json(path):
 
 
 def check_report(report, traces, revision, baseline=None):
-    data = dataset(revision)
+    tested = report.get("identity", {}).get("revision")
+    require(revision_matches(tested, revision), "Stale revision, dataset, prompt or configuration.")
+    data = dataset(tested)
     pairs, labels = suite(data)
-    require(report.get("identity") == identity(revision, data), "Stale revision, dataset, prompt or configuration.")
+    require(report.get("identity") == identity(tested, data), "Stale revision, dataset, prompt or configuration.")
     require(
         report.get("version") == 1 and report.get("mode") == "live-model"
         and report.get("provider") == "openai" and report.get("complete") is True and report.get("errors") == [],
@@ -61,11 +101,11 @@ def check_report(report, traces, revision, baseline=None):
     )
     started = datetime.fromisoformat(report["started_at"])
     finished = datetime.fromisoformat(report["finished_at"])
-    commit_time = datetime.fromisoformat(git("show", "-s", "--format=%cI", revision).decode().strip())
+    commit_time = datetime.fromisoformat(git("show", "-s", "--format=%cI", tested).decode().strip())
     require(commit_time <= started <= finished <= datetime.now(timezone.utc), "Invalid or stale evaluation timestamps.")
     require(
         report.get("trace_sha256") == digest(traces) and traces.get("run_id") == report["run_id"]
-        and traces.get("tested_commit") == revision and traces.get("run_date") == report["started_at"]
+        and traces.get("tested_commit") == tested and traces.get("run_date") == report["started_at"]
         and traces.get("model") == MODEL and traces.get("source") == "actual_openai_on_recorded_replay",
         "Sanitized live traces do not match the report.",
     )
@@ -79,12 +119,14 @@ def check_report(report, traces, revision, baseline=None):
             "task_id": recording["task_log"]["task_id"],
         }
         require(run["selection"] == selected, "Trace selection does not match the frozen suite.")
+        require(scope_enforced(selected, run["steps"], run["dispatches"], run["error"]),
+                "Scope enforcement is inconsistent with the MCP dispatch audit.")
         observed = {item["evidence_id"]: item for item in run["observations"]}
         scored = score_case(case, labels[case["case_id"]]["root_cause"], selected,
                             run["diagnosis"], observed, run["steps"], run["error"])
         require(all(row.get(key) == val for key, val in scored.items()), "Case scores do not match the recorded trace.")
         require(
-            row["reason"] not in {"fabricated_evidence", "invalid_evidence", "unknown_tool", "scope_violation"},
+            evidence_intact([row], unchanged=True),
             "Invalid evidence or unauthorized tool use.",
         )
         receipts = row["receipts"]
@@ -180,16 +222,25 @@ def github_check(repo, default_branch, pr, head, baseline):
         "--method", "GET", f"repos/{repo}/actions/workflows/pipeline-rescue.yml/runs",
         "-f", "event=workflow_dispatch", "-f", f"branch={default_branch}", "-f", "per_page=100",
     )["workflow_runs"]
-    matching = [run for run in runs if run["display_title"] == f"Live eval {head}"]
+    matching = []
+    for run in runs:
+        prefix = "Live eval "
+        if run["display_title"].startswith(prefix):
+            tested = run["display_title"][len(prefix):]
+            if revision_matches(tested, head):
+                matching.append((run, tested))
     require(bool(matching), "No protected live evaluation has been dispatched for this revision.")
-    latest = max(matching, key=lambda run: (run["created_at"], run["id"]))
+    latest, tested = max(matching, key=lambda pair: (pair[0]["created_at"], pair[0]["id"]))
     require(latest["conclusion"] == "success", "The latest protected evaluation is incomplete or failed.")
     with tempfile.TemporaryDirectory() as directory:
         subprocess.run(
             ["gh", "run", "download", str(latest["id"]), "--repo", repo,
-             "--name", f"live-eval-{head}", "--dir", directory], check=True,
+             "--name", f"live-eval-{tested}", "--dir", directory], check=True,
         )
-        enforce(paths, Path(directory) / "local.json", head, baseline, forced=True)
+        report_path = Path(directory) / "local.json"
+        require(read_json(report_path).get("identity", {}).get("revision") == tested,
+                "The artifact revision differs from the protected dispatch.")
+        enforce(paths, report_path, head, baseline, forced=True)
 
 
 def main():

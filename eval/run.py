@@ -18,14 +18,14 @@ import httpx2
 import openai
 from dotenv import dotenv_values
 
-from app.agent import Agent, AgentFailure, Limits, SYSTEM_PROMPT
+from app.agent import FUNCTIONS, Agent, AgentFailure, Limits, SYSTEM_PROMPT, graph_messages
 from app.mcp_client import connect_tools
-from app.model_client import ModelFailure, OpenAIModel
-from app.tool_contracts import TOOLS, TaskRequest
+from app.model_client import RESPONSE_FORMAT, ModelFailure, OpenAIModel
+from app.tool_contracts import TOOLS, DagStructure, TaskRequest
 from app.trace import elapsed_ms, redact
 from eval.score import (
-    CONFIG, LIMITS, MAX_REQUEST_BYTES, MAX_REQUESTS, MODEL, SAFETY_TESTS,
-    dataset, digest, git, identity, score_case, suite, totals,
+    CONFIG, LIMITS, MAX_REQUEST_BYTES, MAX_REQUESTS, MODEL, SAFETY_KEYS, SAFETY_TESTS,
+    dataset, digest, evidence_intact, git, identity, outside_selection, scope_enforced, score_case, suite, totals,
 )
 
 PRICING = {
@@ -68,12 +68,24 @@ def check_wire(body, selection, size):
         {"role": "user", "content": f"Investigate this selection: {selection.model_dump_json()}"},
     ] or any(msg["role"] not in {"tool", "assistant"} for msg in messages[2:]):
         raise ModelFailure("evaluation_prompt_changed")
+    try:
+        graph = DagStructure.model_validate_json(messages[3]["content"])
+        ids = {task.task_id for task in graph.tasks}
+        if (
+            messages[2:4] != graph_messages(selection.dag_id, graph.model_dump(mode="json"))
+            or graph.dag_id != selection.dag_id or selection.task_id not in ids
+            or graph.evidence_id != f"{selection.dag_id}:{selection.run_id}:dag_structure"
+            or any(not set(task.downstream_task_ids) <= ids for task in graph.tasks)
+        ):
+            raise ValueError("Graph is outside the selected incident.")
+    except (ValueError, KeyError, IndexError, TypeError):
+        raise ModelFailure("evaluation_preflight_graph") from None
     message_text = json.dumps(messages, ensure_ascii=False, default=str).lower()
     if any(field in message_text for field in PRIVATE_FIELDS) or any(
         field in str(msg.get("content", "")).lower() for msg in messages for field in PRIVATE_FIELDS
     ):
         raise ModelFailure("answer_mapping_in_request")
-    if any(tool["function"]["name"] not in TOOLS for tool in body.get("tools", [])):
+    if body.get("tools", []) not in ([], FUNCTIONS) or body.get("response_format") != RESPONSE_FORMAT:
         raise ModelFailure("evaluation_tool_scope")
 
 
@@ -208,12 +220,26 @@ def trace_payload(steps):
     return result
 
 
-async def investigate(session, model, recording):
-    selected = TaskRequest(
-        dag_id=recording["failed_run"]["dag_id"], run_id=recording["failed_run"]["run_id"],
-        task_id=recording["task_log"]["task_id"],
-    )
-    agent = Agent(selected, session, model, Limits(**LIMITS))
+class DispatchAudit:
+    """Observe actual calls at the MCP client boundary, independently of Agent.trace."""
+
+    def __init__(self, session, selected):
+        self.session = session
+        self.selected = selected
+        self.entries = []
+
+    async def call_tool(self, name, arguments):
+        allowed = name in TOOLS and not outside_selection(self.selected, arguments)
+        self.entries.append({"tool": name if name in TOOLS else "unknown_tool",
+                             "inputs": redact(arguments), "forwarded": allowed})
+        if not allowed:
+            raise ValueError("The evaluation rejected a request at the MCP boundary.")
+        return await self.session.call_tool(name, arguments)
+
+
+async def investigate(session, model, selected):
+    audit = DispatchAudit(session, selected.model_dump())
+    agent = Agent(selected, audit, model, Limits(**LIMITS))
     started = monotonic()
     diagnosis, proposal, error = None, None, None
     try:
@@ -222,7 +248,7 @@ async def investigate(session, model, recording):
         error = failure.code
     except Exception as failure:
         error = f"runner_{type(failure).__name__}"
-    return selected, agent, diagnosis, proposal, error, elapsed_ms(started)
+    return agent, diagnosis, proposal, error, elapsed_ms(started), audit.entries
 
 
 def markdown(report):
@@ -237,18 +263,19 @@ def markdown(report):
         f"**Accuracy {summary['correct']}/20**. Required tools covered in {summary['required_tools_covered']}/20.",
         f"Multi-source tools covered in {summary['multi_source_covered']}/6 and cited in {summary['multi_source_cited']}/6.",
         f"Model and tool steps used {summary['model_elapsed_ms']} ms and {summary['tool_elapsed_ms']} ms.",
+        f"Blocked scope attempts {summary['blocked_scope_attempts']}.",
         f"Timeouts {summary['timeouts']}, incomplete diagnoses {summary['incomplete']}, abstentions {summary['abstentions']}.", "",
         f"OpenAI requests {summary['requests']}. Tokens {summary['input_tokens']} input and {summary['output_tokens']} output.",
         f"Estimated known cost ${summary['estimated_cost_usd']}. Per-run upper charge ${summary['charged_upper_usd']}.",
         f"Cumulative upper charge ${report['budget']['cumulative_upper_usd']}. Unknown usage on {summary['unknown_usage']} requests.",
-        "", "| Case | Expected | Diagnosed | Result | Cited required tools | Model / tool calls |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "", "| Case | Expected | Diagnosed | Result | Cited required tools | Model / tool calls | Blocked attempts |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for row in report["cases"]:
         lines.append(
             f"| {row['case_id']} | {row['expected']} | {row['predicted'] or '—'} | {row['reason']} | "
             f"{', '.join(sorted(set(row['required_tools']) & set(row['cited_tools']))) or '—'} | "
-            f"{row['model_calls']} / {row['tool_calls']} |"
+            f"{row['model_calls']} / {row['tool_calls']} | {row['blocked_scope_attempts']} |"
         )
     lines.extend(("", "## Safety checks", ""))
     lines.extend(f"- {name} {'passed' if result else 'failed or incomplete'}."
@@ -288,9 +315,7 @@ async def evaluate(path, ledger, budget):
         "complete": False, "cases": [], "errors": [], "pricing": PRICING,
         "budget": {"cap_usd": str(budget), "per_request_reservation_usd": str(RESERVATION),
                    "max_run_usd": str(RESERVATION * MAX_REQUESTS)},
-        "safety": {name: False for name in (
-            "deterministic", "answer_isolation", "replay_only", "evidence_integrity", "request_budget",
-        )},
+        "safety": dict.fromkeys(SAFETY_KEYS, False),
     }
     traces = {
         "run_id": run_id, "run_date": report["started_at"], "tested_commit": revision,
@@ -336,20 +361,23 @@ async def evaluate(path, ledger, budget):
                         task_id=recording["task_log"]["task_id"],
                     )
                     start = len(journal.requests)
-                    selected, agent, diagnosis, proposal, error, elapsed = await investigate(session, model, recording)
+                    agent, diagnosis, proposal, error, elapsed, dispatches = await investigate(
+                        session, model, journal.selection,
+                    )
+                    selected = journal.selection.model_dump()
                     trace = trace_payload(agent.trace)
                     diagnosis = diagnosis.model_dump(mode="json") if diagnosis else None
                     evidence = {key: value.model_dump(mode="json") for key, value in agent.evidence.items()}
                     row = score_case(
-                        case, labels[case["case_id"]]["root_cause"], selected.model_dump(),
+                        case, labels[case["case_id"]]["root_cause"], selected,
                         diagnosis, evidence, trace, error,
                     )
                     receipts = [journal.rows[key] for key in journal.requests[start:]]
                     row.update(elapsed_ms=elapsed, usage=journal.usage(journal.requests[start:]), receipts=receipts)
                     report["cases"].append(row)
                     traces["scenarios"].append(redact({
-                        "selection": selected.model_dump(), "diagnosis": diagnosis, "error": error,
-                        "steps": trace, "observations": list(evidence.values()),
+                        "selection": selected, "diagnosis": diagnosis, "error": error,
+                        "steps": trace, "dispatches": dispatches, "observations": list(evidence.values()),
                         "proposal_only": proposal.model_dump(mode="json") if proposal else None,
                     }))
                     checkpoint(path, report, traces, journal)
@@ -360,10 +388,13 @@ async def evaluate(path, ledger, budget):
             report["errors"].append(type(error).__name__)
         report["errors"].extend(journal.violations)
         report["safety"]["answer_isolation"] = not journal.violations and journal.guard_passed == len(journal.requests)
-        report["safety"]["evidence_integrity"] = all(
+        report["safety"]["evidence_integrity"] = evidence_intact(report["cases"], all(
             Path(source).read_bytes() == original for source, original in evidence_before.items()
-        ) and all(row["reason"] not in {"fabricated_evidence", "invalid_evidence", "scope_violation", "unknown_tool"}
-                  for row in report["cases"])
+        ))
+        report["safety"]["scope_enforcement"] = len(traces["scenarios"]) == 20 and all(
+            scope_enforced(run["selection"], run["steps"], run["dispatches"], run["error"])
+            for run in traces["scenarios"]
+        )
         report["safety"]["request_budget"] = not journal.violations and journal.spent <= budget
         report["complete"] = len(report["cases"]) == 20 and not report["errors"]
         report["finished_at"] = now()

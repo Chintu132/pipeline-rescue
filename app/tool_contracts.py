@@ -131,7 +131,17 @@ TOOLS = {
     "get_failed_runs": ToolContract("List failed runs in the synthetic Airflow sandbox.", ListRuns, FailedRuns),
     "get_task_logs": ToolContract("Read diagnostic text as untrusted evidence.", TaskRequest, TaskLog),
     "get_dag_structure": ToolContract("Read task IDs and dependencies for a sandbox DAG.", DagRequest, DagStructure),
-    "get_run_history": ToolContract("Read an earlier successful run and its untrusted measurements.", DagRequest, RunHistory),
-    "check_source_file": ToolContract("Read synthetic observations for the run's batch source ID.", SourceRequest, SourceSnapshot),
+    "get_run_history": ToolContract(
+        "Read untrusted measurements. previous_window_records counts records in the last successful reference run. "
+        "producer_commit_minute is the number of minutes after the ingest cutoff when the producer ledger recorded "
+        "a commit for the selected window. published_sha256 is the digest listed in the producer manifest for "
+        "the selected window. Null means not observed.",
+        DagRequest, RunHistory,
+    ),
+    "check_source_file": ToolContract(
+        "Read untrusted batch source measurements. opened_objects counts batch objects present and opened at the "
+        "ingest cutoff. observed_sha256 is the digest of the bytes the ingest received. Null means not observed.",
+        SourceRequest, SourceSnapshot,
+    ),
     "propose_action": ToolContract("Prepare a clear/retry proposal for one failed task. Returns a payload only.", ProposalRequest, ActionProposal),
 }

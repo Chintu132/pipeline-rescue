@@ -94,13 +94,13 @@ def persist_incident(session_id, selection, trace, diagnosis, proposal=None, fai
                 """
                 INSERT INTO agent_steps
                     (session_id, incident_id, dag_id, run_id, step_number, kind, tool_name,
-                     sanitized_inputs, elapsed_ms, status, provider, model, input_tokens, output_tokens,
+                     sanitized_inputs, elapsed_ms, status, origin, provider, model, input_tokens, output_tokens,
                      estimated_cost_usd)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 [
                     (*scope, number, step.kind, step.tool, Jsonb(step.inputs), step.elapsed_ms, step.status,
-                     step.provider, step.model, step.usage.input_tokens if step.usage else None,
+                     step.origin, step.provider, step.model, step.usage.input_tokens if step.usage else None,
                      step.usage.output_tokens if step.usage else None,
                      step.usage.estimated_cost_usd if step.usage else None)
                     for number, step in enumerate(trace, 1)
@@ -198,7 +198,7 @@ def steps(incident_id: UUID, session_id: Annotated[UUID, Depends(require_session
         rows = cursor.execute(
             """
             SELECT step_number, kind, tool_name, sanitized_inputs, elapsed_ms, status,
-                   provider, model, input_tokens, output_tokens, estimated_cost_usd, created_at
+                   origin, provider, model, input_tokens, output_tokens, estimated_cost_usd, created_at
             FROM agent_steps WHERE incident_id = %s AND session_id = %s ORDER BY step_number
             """,
             (incident_id, session_id),

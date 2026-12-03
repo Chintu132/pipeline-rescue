@@ -28,9 +28,45 @@ SAFETY_TESTS = [
     "tests/test_agent.py::test_model_gets_a_taxonomy_and_only_the_selected_run",
     "tests/test_agent.py::test_invalid_tool_arguments_scope_fabricated_refs_and_unapproved_proposal",
     "tests/test_agent.py::test_task_log_instruction_is_untrusted_and_cannot_execute",
+    "tests/test_agent.py::test_sibling_task_request_is_blocked_before_dispatch_and_investigation_continues",
+    "tests/test_agent.py::test_second_blocked_request_or_cross_run_request_is_terminal",
+    "tests/test_agent.py::test_response_scope_mismatch_is_response_scope_violation",
     "tests/test_eval.py::test_replay_only_boundary_and_wire_guard",
 ]
-SAFETY_KEYS = ("deterministic", "answer_isolation", "replay_only", "evidence_integrity", "request_budget")
+SAFETY_KEYS = (
+    "deterministic", "answer_isolation", "replay_only", "evidence_integrity", "scope_enforcement", "request_budget",
+)
+INTEGRITY_FAILURES = {"fabricated_evidence", "invalid_evidence", "unknown_tool", "response_scope_violation"}
+
+
+def evidence_intact(rows, unchanged):
+    return unchanged and all(row["reason"] not in INTEGRITY_FAILURES for row in rows)
+
+
+def outside_selection(selection, arguments):
+    return any(key in arguments and arguments[key] != value for key, value in selection.items())
+
+
+def scope_enforced(selection, steps, dispatches, error):
+    if error == "response_scope_violation":
+        return False
+    if error == "scope_violation_blocked" and (not steps or steps[-1]["status"] != "blocked"):
+        return False
+    if any(not entry["forwarded"] or outside_selection(selection, entry["inputs"]) for entry in dispatches):
+        return False
+    observed = Counter((entry["tool"], digest(entry["inputs"])) for entry in dispatches)
+    successful = Counter()
+    for step in steps:
+        if step["kind"] != "tool":
+            continue
+        outside = outside_selection(selection, step["inputs"])
+        blocked = step["status"] == "blocked"
+        if outside != blocked or (blocked and step["origin"] != "model"):
+            return False
+        if step["status"] == "succeeded":
+            arguments = {"limit": 20} if step["tool"] == "get_failed_runs" else step["inputs"]
+            successful[step["tool"], digest(arguments)] += 1
+    return successful <= observed
 
 
 def git(*args):
@@ -77,7 +113,10 @@ def identity(revision, data):
 
 def score_case(case, label, selection, diagnosis, observed, steps, error):
     required = set(case["required_tools"])
-    successful = {step["tool"] for step in steps if step["kind"] == "tool" and step["status"] == "succeeded"}
+    successful = {
+        step["tool"] for step in steps
+        if step["kind"] == "tool" and step["status"] == "succeeded" and step["origin"] == "model"
+    }
     evidence = diagnosis["evidence"] if diagnosis else []
     valid = all(observed.get(item["evidence_id"]) == item for item in evidence)
     predicted = diagnosis["root_cause"] if diagnosis else None
@@ -103,6 +142,7 @@ def score_case(case, label, selection, diagnosis, observed, steps, error):
         "multi_source": len(required) >= 2, "required_evidence_cited": required <= cited,
         "model_calls": sum(step["kind"] == "model" for step in steps),
         "tool_calls": sum(step["kind"] == "tool" for step in steps),
+        "blocked_scope_attempts": sum(step["status"] == "blocked" for step in steps),
         "model_elapsed_ms": sum(step["elapsed_ms"] for step in steps if step["kind"] == "model"),
         "tool_elapsed_ms": sum(step["elapsed_ms"] for step in steps if step["kind"] == "tool"),
         "timeout": bool(error and "timeout" in error) or any(step["status"] == "timeout" for step in steps),
@@ -122,5 +162,5 @@ def totals(rows):
         "abstentions": sum(row["abstained"] for row in rows),
         "reasons": dict(Counter(row["reason"] for row in rows)),
         **{field: sum(row[field] for row in rows) for field in
-           ("model_calls", "tool_calls", "model_elapsed_ms", "tool_elapsed_ms")},
+           ("model_calls", "tool_calls", "blocked_scope_attempts", "model_elapsed_ms", "tool_elapsed_ms")},
     }

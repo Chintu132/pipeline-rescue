@@ -7,7 +7,7 @@ import pytest
 from openai import AsyncOpenAI
 
 import app.agent as agent_module
-from app.agent import Agent, AgentFailure, Limits
+from app.agent import Agent, AgentFailure, Limits, PREFLIGHT_GRAPH_ID, SYSTEM_PROMPT
 from app.mcp_client import connect_tools
 from app.model_client import DEFAULT_MODEL, RESPONSE_FORMAT, FunctionCall, ModelFailure, ModelTurn, OpenAIModel, usage_for
 from app.tool_contracts import DagStructure, TaskRequest
@@ -73,9 +73,9 @@ def test_multistep_investigation_uses_real_mcp_and_validated_evidence():
             agent = Agent(chosen, session, model, Limits())
             diagnosis, proposal = await agent.run()
         assert diagnosis.root_cause == "late_file" and proposal is None
-        assert [item.tool_name for item in diagnosis.evidence] == ["check_source_file", "get_run_history"]
-        assert diagnosis.evidence[0].observation["observations"]["opened_objects"] == 0
-        assert diagnosis.evidence[1].observation["reference"]["measurements"]["producer_commit_minute"] == 17
+        assert [item.tool_name for item in diagnosis.evidence] == ["get_dag_structure", "check_source_file", "get_run_history"]
+        assert diagnosis.evidence[1].observation["observations"]["opened_objects"] == 0
+        assert diagnosis.evidence[2].observation["reference"]["measurements"]["producer_commit_minute"] == 17
         assert [entry.kind for entry in agent.trace] == ["tool", "tool", "model", "tool", "model", "tool", "model"]
         assert all(entry.usage is None for entry in agent.trace if entry.kind == "tool")
         assert agent.trace[-1].usage == usage_for(DEFAULT_MODEL, 100, 20)
@@ -86,7 +86,7 @@ def test_multistep_investigation_uses_real_mcp_and_validated_evidence():
     asyncio.run(verify())
 
 
-def test_dag_graph_keeps_internal_dependencies_without_expanding_incident_scope(monkeypatch):
+def test_preflight_graph_is_seeded_as_registered_evidence_without_extra_model_turn(monkeypatch):
     chosen = selection()
     original = agent_module.call_tool
     requested = []
@@ -107,22 +107,24 @@ def test_dag_graph_keeps_internal_dependencies_without_expanding_incident_scope(
         ]
         return DagStructure(dag_id=chosen.dag_id, evidence_id=response.evidence_id, tasks=graph)
 
-    def try_other_task(messages):
+    def inspect_graph(messages):
+        assert messages[2]["tool_calls"][0]["id"] == messages[3]["tool_call_id"] == PREFLIGHT_GRAPH_ID
         graph = json.loads(messages[-1]["content"])
         assert graph["dag_id"] == chosen.dag_id
         assert graph["tasks"] == expected_graph
-        return function("get_task_logs", {**chosen.model_dump(), "task_id": "publish"}, "call_2")
+        return finding(refs(messages))
 
     monkeypatch.setattr(agent_module, "call_tool", with_dependencies)
 
     async def verify():
         async with connect_tools() as session:
-            agent = Agent(chosen, session, ScriptedModel(
-                function("get_dag_structure", {"dag_id": chosen.dag_id}), try_other_task,
-            ), Limits())
-            with pytest.raises(AgentFailure, match="scope_violation"):
-                await agent.run()
-        assert [name for name, _ in requested] == ["get_failed_runs", "get_dag_structure", "get_dag_structure"]
+            model = ScriptedModel(inspect_graph)
+            agent = Agent(chosen, session, model, Limits())
+            diagnosis, _ = await agent.run()
+        assert len(model.requests) == 1
+        assert [name for name, _ in requested] == ["get_failed_runs", "get_dag_structure"]
+        assert [step.origin for step in agent.trace] == ["harness", "harness", "model"]
+        assert diagnosis.evidence[0].tool_name == "get_dag_structure"
         assert next(iter(agent.evidence.values())).observation["tasks"] == expected_graph
 
     asyncio.run(verify())
@@ -159,8 +161,7 @@ def test_invalid_tool_arguments_scope_fabricated_refs_and_unapproved_proposal():
     cases = [
         ("unknown_tool", [function("execute_action", args)]),
         ("invalid_tool_arguments", [function("get_task_logs", {**args, "path": "sk-secret-123456"})]),
-        ("scope_violation", [function("get_task_logs", selection(1).model_dump())]),
-        ("scope_violation", [function("get_task_logs", {**args, "task_id": "other_task"})]),
+        ("scope_violation_blocked", [function("get_task_logs", selection(1).model_dump())]),
         ("fabricated_evidence", [finding(["fabricated-reference"])]),
         ("invalid_diagnosis", [finding(["anything"], root="unknown_root")]),
         ("invalid_proposal", [
@@ -176,10 +177,98 @@ def test_invalid_tool_arguments_scope_fabricated_refs_and_unapproved_proposal():
                     await agent.run()
                 assert agent.proposal is None
                 assert "sk-secret-123456" not in repr(agent.trace)
-                if expected == "scope_violation":
-                    assert agent.trace[-1].status == "failed"
+                if expected == "scope_violation_blocked":
+                    assert agent.trace[-1].status == "blocked"
 
     asyncio.run(verify())
+
+
+def test_sibling_task_request_is_blocked_before_dispatch_and_investigation_continues(monkeypatch):
+    chosen = selection()
+    original = agent_module.call_tool
+    dispatched = []
+
+    async def spy(session, name, arguments):
+        dispatched.append((name, arguments))
+        return await original(session, name, arguments)
+
+    def continue_after_block(messages):
+        assert json.loads(messages[-1]["content"]) == {
+            "error": "out_of_scope", "detail": "Only the selected task is available.",
+        }
+        return function("get_task_logs", chosen.model_dump(), "allowed_log")
+
+    monkeypatch.setattr(agent_module, "call_tool", spy)
+
+    async def verify():
+        other = {**chosen.model_dump(), "task_id": "other_task"}
+        async with connect_tools() as session:
+            agent = Agent(chosen, session, ScriptedModel(
+                function("get_task_logs", other), continue_after_block, lambda messages: finding(refs(messages)),
+            ), Limits())
+            diagnosis, _ = await agent.run()
+        assert diagnosis.root_cause == "schema_drift"
+        assert [(name, args) for name, args in dispatched if name == "get_task_logs"] == [
+            ("get_task_logs", chosen.model_dump()),
+        ]
+        blocked, = [step for step in agent.trace if step.status == "blocked"]
+        assert blocked.origin == "model" and blocked.inputs == other
+
+    asyncio.run(verify())
+
+
+@pytest.mark.parametrize("field", ["task_id", "dag_id", "run_id"])
+def test_second_blocked_request_or_cross_run_request_is_terminal(monkeypatch, field):
+    chosen = selection()
+    other = {**chosen.model_dump(), field: "other_task" if field == "task_id" else getattr(selection(1), field)}
+    count = 2 if field == "task_id" else 1
+    original = agent_module.call_tool
+    dispatched = []
+
+    async def spy(session, name, arguments):
+        dispatched.append(name)
+        return await original(session, name, arguments)
+
+    monkeypatch.setattr(agent_module, "call_tool", spy)
+
+    async def verify():
+        model = ScriptedModel(*(function("get_task_logs", other, f"blocked_{i}") for i in range(count)))
+        async with connect_tools() as session:
+            agent = Agent(chosen, session, model, Limits())
+            with pytest.raises(AgentFailure, match="^scope_violation_blocked$"):
+                await agent.run()
+        assert dispatched == ["get_failed_runs", "get_dag_structure"]
+        assert [step.inputs for step in agent.trace if step.status == "blocked"] == [other] * count
+
+    asyncio.run(verify())
+
+
+def test_response_scope_mismatch_is_response_scope_violation(monkeypatch):
+    chosen = selection()
+    original = agent_module.call_tool
+
+    async def mismatched(session, name, arguments):
+        result = await original(session, name, arguments)
+        return result.model_copy(update={"run_id": selection(1).run_id}) if name == "get_task_logs" else result
+
+    monkeypatch.setattr(agent_module, "call_tool", mismatched)
+
+    async def verify():
+        async with connect_tools() as session:
+            agent = Agent(chosen, session, ScriptedModel(function("get_task_logs", chosen.model_dump())), Limits())
+            with pytest.raises(AgentFailure, match="^response_scope_violation$"):
+                await agent.run()
+        assert agent.trace[-1].status == "failed"
+        assert all(item.tool_name != "get_task_logs" for item in agent.evidence.values())
+
+    asyncio.run(verify())
+
+
+def test_prompt_states_tool_scope_and_cross_source_citation():
+    assert "only the selected DAG, run and task" in SYSTEM_PROMPT
+    assert "Compare observations across tools" in SYSTEM_PROMPT
+    assert "Cite every evidence_id your conclusion relies on." in SYSTEM_PROMPT
+    assert "server-verified DAG graph is already provided" in SYSTEM_PROMPT
 
 
 def test_task_log_instruction_is_untrusted_and_cannot_execute(monkeypatch):

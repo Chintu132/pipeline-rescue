@@ -67,7 +67,8 @@ class Step(Contract):
     tool_name: str | None
     sanitized_inputs: dict
     elapsed_ms: int
-    status: Literal["succeeded", "failed", "timeout"]
+    status: Literal["succeeded", "failed", "timeout", "blocked"]
+    origin: Literal["harness", "model"] | None
     provider: str | None
     model: str | None
     input_tokens: int | None

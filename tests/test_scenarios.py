@@ -4,6 +4,8 @@ from pathlib import Path
 
 import pytest
 
+from app.agent import FUNCTIONS, SYSTEM_PROMPT
+from app.model_client import RESPONSE_FORMAT
 from scenarios.capture import RECORDING, case_identity, read_fixture
 
 EVAL = Path(__file__).resolve().parents[1] / "eval"
@@ -54,12 +56,20 @@ def test_capture_contains_every_case_and_a_successful_reference():
 
 
 def test_agent_visible_evidence_does_not_contain_labels_or_aliases():
-    for data in (FIXTURES, recording()):
+    for data in (FIXTURES, recording(), FUNCTIONS, SYSTEM_PROMPT):
         text = f" {normalized(json.dumps(data))} "
         for label in LABELS.values():
             phrases = [label["root_cause"], *label["excluded_phrases"]]
             for phrase in phrases:
                 assert f" {normalized(phrase)} " not in text, phrase
+
+    choices = RESPONSE_FORMAT["json_schema"]["schema"]["properties"]["root_cause"]["anyOf"][0]["enum"]
+    assert set(choices) == {label["root_cause"] for label in LABELS.values()}
+    advertised = json.dumps(FUNCTIONS) + SYSTEM_PROMPT
+    assert not re.search(r"\b(case_\d+|required_tools|excluded_phrases)\b", advertised)
+    measurements = {item["function"]["name"]: item["function"]["description"] for item in FUNCTIONS}
+    for tool in ("get_run_history", "check_source_file"):
+        assert not re.search(r"\b(if|then|indicates|implies|diagnose)\b", measurements[tool], re.IGNORECASE)
 
 
 def test_six_cases_require_two_evidence_sources():

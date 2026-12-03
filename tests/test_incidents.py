@@ -3,10 +3,11 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from psycopg.errors import CheckViolation
 
 from app.agent import AgentFailure
-from app.db import connect, initialize_schema
-from app.incidents import configured_model, persist_incident
+from app.db import SCHEMA_FILE, connect, initialize_schema, schema_is_ready
+from app.incidents import SESSION_COOKIE, configured_model, persist_incident, require_session
 from app.main import app
 from app.model_client import ModelFailure
 from app.schemas import Diagnosis
@@ -52,7 +53,9 @@ def test_routes_persist_pending_proposal_and_trace_with_session_isolation(initia
             assert result.status_code == 201, result.text
             created = result.json()
             assert created["diagnosis"]["root_cause"] == "schema_drift"
-            assert created["diagnosis"]["evidence"][0]["tool_name"] == "get_task_logs"
+            assert [item["tool_name"] for item in created["diagnosis"]["evidence"]] == [
+                "get_dag_structure", "get_task_logs",
+            ]
             assert created["proposal_id"] is not None
             path = f"/incidents/{created['incident_id']}"
             assert (await client.get(path)).json() == created
@@ -139,3 +142,66 @@ def test_persistence_rejects_invalid_proposal_before_writing(initialized_db):
     with connect() as connection:
         assert connection.execute("SELECT count(*) FROM incidents").fetchone() == (0,)
         assert connection.execute("SELECT count(*) FROM action_proposals").fetchone() == (0,)
+
+
+def test_trace_migration_preserves_legacy_rows_and_persists_blocked_and_successful_steps(empty_database, monkeypatch):
+    chosen = selection()
+    args = chosen.model_dump()
+    other = {**args, "task_id": "unauthorized"}
+
+    async def verify():
+        async with http() as client, http() as outsider:
+            assert (await client.post("/sessions")).status_code == 204
+            session = require_session(client.cookies.get(SESSION_COOKIE))
+            legacy = uuid4()
+            scope = (session, legacy, chosen.dag_id, chosen.run_id)
+            with connect() as connection:
+                connection.autocommit = True
+                connection.execute(SCHEMA_FILE.read_text(encoding="utf-8"))
+                connection.execute(
+                    "INSERT INTO incidents (session_id,id,dag_id,run_id) VALUES (%s,%s,%s,%s)", scope,
+                )
+                connection.execute(
+                    """INSERT INTO agent_steps
+                       (session_id,incident_id,dag_id,run_id,step_number,kind,tool_name,elapsed_ms,status)
+                       VALUES (%s,%s,%s,%s,1,'tool','get_task_logs',10,'succeeded')""", scope,
+                )
+            assert not schema_is_ready()
+            initialize_schema()
+            initialize_schema()
+            assert schema_is_ready()
+            old = (await client.get(f"/incidents/{legacy}/steps")).json()
+            assert old[0]["origin"] is None and old[0]["status"] == "succeeded"
+            override_model(monkeypatch, ScriptedModel(
+                function("get_task_logs", other),
+                function("get_task_logs", args, "allowed"),
+                lambda messages: finding(refs(messages)),
+            ))
+            ok = await client.post("/incidents", json=args)
+            assert ok.status_code == 201
+            incident = ok.json()["incident_id"]
+            steps = (await client.get(f"/incidents/{incident}/steps")).json()
+            assert [(row["status"], row["origin"]) for row in steps if row["tool_name"] == "get_task_logs"] == [
+                ("blocked", "model"), ("succeeded", "model"),
+            ]
+            assert [(row["tool_name"], row["origin"]) for row in steps[:2]] == [
+                ("get_failed_runs", "harness"), ("get_dag_structure", "harness"),
+            ]
+            assert (await outsider.post("/sessions")).status_code == 204
+            assert (await outsider.get(f"/incidents/{incident}/steps")).status_code == 404
+            override_model(monkeypatch, ScriptedModel(
+                function("get_task_logs", other), function("get_task_logs", other, "second"),
+            ))
+            terminal = await client.post("/incidents", json=args)
+            assert terminal.status_code == 502
+            failure = terminal.json()["detail"]
+            assert failure["code"] == "scope_violation_blocked"
+            terminal_steps = (await client.get(f"/incidents/{failure['incident_id']}/steps")).json()
+            assert [row["status"] for row in terminal_steps if row["tool_name"] == "get_task_logs"] == [
+                "blocked", "blocked",
+            ]
+            with pytest.raises(CheckViolation):
+                with connect() as connection:
+                    connection.execute("UPDATE agent_steps SET origin = 'harness' WHERE status = 'blocked'")
+
+    asyncio.run(verify())

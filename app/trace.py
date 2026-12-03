@@ -5,6 +5,8 @@ from typing import Literal
 
 from app.model_client import Usage
 
+StepStatus = Literal["succeeded", "failed", "timeout", "blocked"]
+StepOrigin = Literal["harness", "model"]
 _CREDENTIAL = re.compile(
     r"""(?i)(\bBearer\s+|\b(?:[a-z0-9_]*(?:password|api_key|access_token|secret))["']?\s*[:=]\s*)"""
     r"""(?:"[^"]*"|'[^']*'|[^\s,;]+)"""
@@ -34,7 +36,8 @@ class TraceEntry:
     kind: Literal["model", "tool"]
     inputs: dict
     elapsed_ms: int
-    status: Literal["succeeded", "failed", "timeout"]
+    status: StepStatus
+    origin: StepOrigin
     tool: str | None = None
     provider: str | None = None
     model: str | None = None
