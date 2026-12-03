@@ -19,7 +19,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 
 | Project | CP1 Architecture | CP2 Local agent + eval | CP3 Release docs/demo |
 |---|---|---|---|
-| Pipeline Rescue | REVISE → amendments applied; owner authorized PR01 | GO. The owner approved the v2 acceptance baseline. | GO for local release. Publication and hosted verification pending. |
+| Pipeline Rescue | REVISE → amendments applied; owner authorized PR01 | GO. The owner approved the v2 acceptance baseline. | GO for local release. GitHub published. Hosted deployment paused after D2. |
 
 The owner supplied the CP1 review from Claude on 2026-12-01. Claude reviewed the planning files before the Git repository existed, so CP1 has no reviewed commit SHA. The approved plan is now in the local repository on `main` at `51d431e595e3a4125c0e0f7cf6607bfe1655a60b`. The owner reported that the follow-up review accepted the PR01 native test evidence, database initialization, health endpoint, and workflow validation. The later container verification passed.
 
@@ -4451,6 +4451,23 @@ The owner approved classifying only root `DEPLOYMENT.md`. Correction commit `69f
 | `python -m pytest -q` | 15:47:51 | 0 | `145 passed, 7 skipped in 258.74s (0:04:18)` |
 
 An initial release-test rerun lacked the local test database and timed out in two startup tests. The run above used the healthy Docker database. The protected Git diff against the CP3-reviewed revision contains only the exact documentation classification in `eval/fingerprint.py` within the protected paths. The frozen datasets, baseline, model path, fingerprint inputs, historical reports and live acceptance rules are unchanged. Model fingerprint `d6264e5ce01fccef95245a65fcf0981bb3a9fa0883b9bc47234fd179a79ef368`. The evaluation ledger is unchanged at 449 receipts and a cumulative upper charge of $0.101391625. Its committed SHA-256 is `37acb621a72869867012a7d51a70a401a1c1144b2a007fe2315787fd14cc9dec`. Zero paid model calls.
+
+### CP3 publication and hosting preflight result
+
+Published only `main` to [the public GitHub repository](https://github.com/Chintu132/pipeline-rescue) at `3d885790b887ee76fd26319f9046cf2a1f26f910` using `git push -u origin main` (exit 0). The branch SHA matched local main and GitHub returned one ref and zero workflow runs. The public README and Mermaid diagram rendered. All 12 README file links returned HTTP 200, and the two fragment targets were verified against the reviewed headings. B2 stayed skipped. GitHub-hosted CI did not run.
+
+On the exact published commit, `python -m eval.gate` exited 0 with `18 passed in 27.50s` and `Tier 1 passed. Reused eval/reports/v2/attempt-02/local.json.` The reported historical attempt still had 19/20 accuracy and 5/6 required citations. The repeated pre-push scan covered all 55 local commits, with 96 occurrences of the reviewed fake test key and no other matches. The tree was clean. The local environment file and private interview material were outside Git.
+
+| Local hosting preflight on December 3, 2026 (Eastern) | Exit | Actual result |
+|---|---|---|
+| 15:54:08, `docker compose -p pipeline-rescue-pr07 up -d --build --wait` | 0 | Image built. App and PostgreSQL containers were healthy. |
+| `docker update --cpus 0.1 --memory 512m --memory-swap 512m` on the app container | 0 | Inspected limits were 100000000 NanoCPUs and 536870912 bytes. |
+| `curl.exe --fail http://127.0.0.1:18097/health` | 0 | `{"app":"ready","database":"ready"}` |
+| 15:54:12, `python ../../work/cp3-d2-timings.py` | 1 | Session and replay-only v2 context checks passed. `GET /failed-runs` returned HTTP 504 before there was an incident to open. The six planned evidence requests and the constrained browser/API suite could not run. |
+| `docker inspect` after the failure | 0 | `OOMKilled=false`, `RestartCount=0`. |
+| `docker compose -p pipeline-rescue-pr07 up -d --force-recreate --wait app` | 0 | Normal local app settings restored. Local app and database were healthy. |
+
+D2 failed. The incident feed wraps MCP startup and listing in a 20-second timeout. The HTTP 504 confirms the feed did not load in time under the tested limits. The test did not isolate the individual operation that consumed the time. Render and Neon were not provisioned. Hosted functionality, HTTPS and cookie checks, and cold-start verification were not run. There is no hosted URL. Actual hosting charges and additional model charges were $0. The model execution path, data, baseline and evaluation ledger stayed unchanged. This local STATUS record is for independent review.
 
 ## Live evaluation and deployment evidence
 
