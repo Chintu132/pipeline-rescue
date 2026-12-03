@@ -68,7 +68,11 @@ def test_browser_recorded_selection_evidence_timeline_and_recovery_isolation(bro
         expect(page.get_by_text(text, exact=True)).to_be_visible()
     expect(page.get_by_text("These are historical live runs on synthetic scenarios.", exact=False)).to_be_visible()
     page.get_by_role("searchbox", name="Find a failed run").fill("rescue_case_20")
-    page.get_by_role("button", name="Rescue case 20", exact=False).click()
+    with page.expect_response(
+        lambda response: "/demo/details?dag_id=rescue_case_20&" in response.url, timeout=25_000,
+    ) as details:
+        page.get_by_role("button", name="Rescue case 20", exact=False).click()
+    assert details.value.status == 200, details.value.text()
     expect(page.get_by_text("Recorded evaluation trace", exact=True)).to_be_visible(timeout=30_000)
     expect(page.get_by_text("Recorded evaluation trace — 2026-12-03 — commit bb58c26 — dataset v2")).to_be_visible()
     expect(page.get_by_role("heading", name="Upstream partial delivery")).to_be_visible()
