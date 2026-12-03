@@ -12,7 +12,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 | PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Done | Y | Both live OpenAI cases, stored traces, and regression suites verified. |
 | PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Done | Y | Approval, isolation, live retry, PostgreSQL audit and regressions verified. |
 | PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Done | Y | Claude issued GO. The owner approved v2 and the local gate held at 20/20. |
-| PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Review | N | Option D passed local verification. Claude's independent review is pending. |
+| PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Done | Y | Claude issued GO after independently verifying Option D. The owner approved the local merge. |
 | PR08 — Release documentation and verified deployment handoff | `feat/pr-release-docs` | Not started | N | Pending preceding task / release authorization |
 
 ## Review checkpoints
@@ -4352,6 +4352,10 @@ Fingerprint d6264e5ce01fccef95245a65fcf0981bb3a9fa0883b9bc47234fd179a79ef368 mat
 The local Airflow recovery exercise ran one approved retry. The selected task failed at attempt 2 and the control stayed failed at attempt 1. Recovery was never available to offline replay. Docker image isolation, health, desktop and mobile rendering, session isolation and spending caps were checked. Screenshots and full command logs are in the Claude review package.
 
 The original evidence checks used `5c512acced5bef80d464fb3beaa08a39912d0be3` as the reference for protection. The comparison with main differs only by the previously recorded attempt-02 files. All three dataset hashes, the approved baseline, old reports, raw captures and 449 ledger receipts remain unchanged. The cumulative upper charge is $0.101391625. This work issued zero live model requests. Paid model and holdout runs were excluded by the owner's authorization. Hosted CI, publication and deployment were not exercised. Claude must review the policy implementation before the owner authorizes merging PR07 or starting PR08.
+
+#### PR07 final GO — 2026-12-03
+
+Claude issued GO in `review/PR07-final-review.md` for tested implementation `c917de90a6b9faca91230320e1129ae50213e575` and evidence commit `12cd9e70fbe5a98d51beb4d8f44b7fab1b8ab8ac`. The owner authorized a fast-forward-only local merge and PR08 implementation. The original v2 attempt 02 gate failure remains part of the historical record. The approved revised policy accepts evidence reuse for the unchanged model path.
 
 ### PR08
 
