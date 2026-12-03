@@ -42,7 +42,7 @@ def context(session: Session, limits: Annotated[Limits, Depends(investigation_li
     bundle = recordings()
     return {
         "mode": adapter_mode(), "dataset": select_dataset(), "provenance": bundle["provenance"],
-        "metrics": bundle["metrics"], "allowance": demo_allowance(session, limits.model_calls),
+        "allowance": demo_allowance(session, limits.model_calls),
     }
 
 

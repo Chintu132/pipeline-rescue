@@ -24,7 +24,11 @@ async def lifespan(_app: FastAPI):
         raise RuntimeError("Hosted mode requires the v2 replay adapter.")
     yield
 
-app = FastAPI(title="Pipeline Rescue", lifespan=lifespan)
+app = FastAPI(
+    title="Pipeline Rescue",
+    lifespan=lifespan,
+    openapi_url=None if os.environ.get("PIPELINE_RESCUE_HOSTED") == "1" else "/openapi.json",
+)
 app.include_router(router)
 app.include_router(recovery_router)
 app.include_router(demo_router)

@@ -12,7 +12,7 @@ button { cursor: pointer; }
 button:disabled { cursor: default; opacity: .53; }
 :focus-visible { outline: 3px solid #548be9; outline-offset: 3px; }
 h1, h2, h3, p, dl { margin: 0; }
-.workspace { display: grid; grid-template-columns: 258px minmax(0, 1fr); min-height: 100vh; }
+.workspace { display: grid; grid-template-columns: 258px minmax(0, 1fr); min-height: 100vh; background: var(--sidebar); }
 .rail { background: var(--sidebar); color: #e8f1ff; padding: 24px 16px 14px; height: 100vh; position: sticky; top: 0; display: flex; flex-direction: column; }
 .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; font-weight: 700; font-size: 17px; padding: 0 5px 24px; border-bottom: 1px solid #35445d; }
 .brand small { display: block; font-weight: 400; color: #b5c5db; font-size: 12px; margin-top: 1px; }
@@ -32,7 +32,7 @@ h1, h2, h3, p, dl { margin: 0; }
 .run-button[aria-current=true] { background: #29415a; border-color: #60beaa; color: #fff; }
 .rail-foot { font-size: 12px; color: #b9c9e0; display: flex; align-items: center; gap: 8px; padding: 15px 4px 0; margin-top: 12px; border-top: 1px solid #35445d; }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: #76d9ba; }
-main { min-width: 0; }
+main { min-width: 0; background: var(--canvas); }
 .topbar { padding: 18px clamp(20px, 3vw, 44px); background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .crumb { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
 .crumb span { padding: 0 4px; color: #8c9ab0; }
