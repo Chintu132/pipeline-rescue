@@ -4469,6 +4469,27 @@ On the exact published commit, `python -m eval.gate` exited 0 with `18 passed in
 
 D2 failed. The incident feed wraps MCP startup and listing in a 20-second timeout. The HTTP 504 confirms the feed did not load in time under the tested limits. The test did not isolate the individual operation that consumed the time. Render and Neon were not provisioned. Hosted functionality, HTTPS and cookie checks, and cold-start verification were not run. There is no hosted URL. Actual hosting charges and additional model charges were $0. The model execution path, data, baseline and evaluation ledger stayed unchanged. This local STATUS record is for independent review.
 
+### CP3 recorded diagnosis button correction
+
+**Reproduction.** In Chromium against the running recorded-only Docker app, first selecting an incident automatically filled the diagnosis after the separate MCP details request. Clicking **View recorded diagnosis** fetched the same recording again (HTTP 200 in the Docker access log), left the displayed diagnosis unchanged and did not move focus or scroll to the result. The browser console had no JavaScript errors. Both new viewport tests reproduced the lost focus. The shared busy flag also disabled the button while pipeline details loaded. A normal reload of an already open tab initially reused the unversioned JavaScript after a rebuild.
+
+**Correction.** An explicit click takes focus to the result and scrolls it into view. The UI reuses a loaded result for the selected incident and fetches it independently of optional pipeline details. Automatic updates still populate the diagnosis on selection. The live diagnosis button still waits for incident details. Generation checks prevent earlier responses from repainting the new incident. Recorded proposals show the task and expected attempt in the read-only pane. The HTML revalidates on reload and includes a script version derived from the shipped script bytes. A regular reload picked up the corrected version in the same browser tab. Changed `web/assets/demo.js`, `web/demo.py`, `web/index.html` and `tests/test_ui.py`. Tested tracked revision `92a84d57cedbdc21da12c08e8756d374c3b2e4de`.
+
+| Check on December 3, 2026 (Eastern) | Exit | Actual result |
+|---|---|---|
+| 16:18:24, `python -m pytest -q tests/test_ui.py -k recorded_diagnosis_button` against the old image | 1 | `2 failed, 4 deselected in 25.28s`; the analysis heading remained inactive in both viewports. |
+| `docker compose -p pipeline-rescue-pr07 up -d --build --wait app` and `curl.exe --fail --silent --show-error http://127.0.0.1:18097/health` | 0 | Rebuilt the app with the API key disabled. `{"app":"ready","database":"ready"}`. |
+| `python ../../work/cp3-button-recording-audit.py` against Docker | 0 | All 20 incident recordings returned HTTP 200 and matched the preserved v2 demo bundle. All had citations and MCP steps. Seventeen contained a read-only proposal and three had no proposal. |
+| 16:23:41, first `python -m pytest -q` | 1 | `1 failed, 146 passed, 7 skipped in 428.60s (0:07:08)`. The mocked live diagnosis did not appear within the test timeout. The correction restored the live button's wait for incident details. |
+| 16:36:39, `python -m pytest -q tests/test_ui.py` against the rebuilt Docker app | 1 | `1 failed, 5 passed in 73.71s (0:01:13)`. A pre-existing check expected evidence within five seconds after the diagnosis appeared. It now waits for the independent details response and still checks the displayed measurement. |
+| 16:38:38, `python -m pytest -q` with the browser pointed at the rebuilt Docker app | 0 | `147 passed, 7 skipped in 384.39s (0:06:24)`. The browser clicked the recorded control on desktop and mobile and checked the displayed diagnosis, focus, evidence links, timeline and proposal. It also covered search, incident changes, replay with details held open, the second recorded control, mocked provider fallback, approval and rejection. |
+| 16:45:08, `python -m eval.gate` | 0 | `18 passed in 33.02s`; Tier 1 reused v2 attempt 02. Its original live gate result remains unchanged. |
+| 16:32:12, `python -m pytest -q tests/test_airflow_live.py -m airflow_live` | 0 | `2 passed in 12.18s`. |
+| 16:32:28, `python -m pytest -q tests/test_mcp.py -k live_and_replay_stdio` | 0 | `1 passed, 8 deselected in 35.94s`. |
+| 16:34:40, `python -m pytest -q tests/test_recovery_live.py -m airflow_live` | 0 | `1 passed in 60.82s (0:01:00)` against a separate disposable project. |
+
+No paid model requests. A protected Git diff and the evaluation gate confirmed the same model fingerprint `d6264e5ce01fccef95245a65fcf0981bb3a9fa0883b9bc47234fd179a79ef368`. The journal, datasets, baseline and historical recordings are unchanged. The recorded-only browser test sent no diagnosis or recovery POST. The earlier constrained-host incident-feed timeout is a separate deployment issue. Cloud Run deployment and hosted verification remain pending.
+
 ## Live evaluation and deployment evidence
 
 The v1 attempts remain archived. The authorized v2 acceptance and supplementary holdout evidence is reported separately above. The owner approved v2 after Claude issued GO. The independently reviewed historical reports are preserved. Option D reuse evidence and review status are recorded above. Deployment remains pending.
