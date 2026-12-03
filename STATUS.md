@@ -2,7 +2,7 @@
 
 Updated: 2026-12-03 | Owner: user / integration owner
 
-Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amendments 3, 5, 8. The owner authorized PR01 on 2026-12-01 and later approved work through PR06. Work and test evidence are recorded below. Deployment remains pending. Historical PropIntel MVP is not proof of revised features.
+Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amendments 3, 5, 8. The owner authorized PR01 on 2026-12-01 and later approved work through PR06. The owner later approved PR06 close-out and authorized PR07. Work and test evidence are recorded below. Deployment remains pending. Historical PropIntel MVP is not proof of revised features.
 
 | Task | Branch | Status | Verified Y/N | Notes |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 | PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Done | Y | Both live OpenAI cases, stored traces, and regression suites verified. |
 | PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Done | Y | Approval, isolation, live retry, PostgreSQL audit and regressions verified. |
 | PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Done | Y | Claude issued GO. The owner approved v2 and the local gate held at 20/20. |
-| PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Not started | N | Pending preceding task / release authorization |
+| PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Review | N | Local verification recorded below. Independent review and a fresh v2 gate are required before merge. |
 | PR08 — Release documentation and verified deployment handoff | `feat/pr-release-docs` | Not started | N | Pending preceding task / release authorization |
 
 ## Review checkpoints
@@ -4151,7 +4151,7 @@ case_96: wrong_root_cause (5 requests)
 
 The shared ledger retains its original prefix and gained 138 request IDs. Cumulative estimated usage is $0.0645615. Cumulative upper charge is $0.077501875, leaving $0.422498125 under the $0.50 cap.
 
-Claude's independent re-score is pending. The no-merge rule remains in force while hosted branch protection is unavailable. Baseline approval, PR07, and deployment remain on hold.
+At the time of these runs, Claude's independent re-score and baseline approval were pending. The final decision appears in the close-out below.
 
 #### PR06 close-out — 2026-12-03
 
@@ -4167,11 +4167,31 @@ Case 96 remains a known limitation. The evidence shows two successful opens, zer
 | `python -m pytest -q tests/test_airflow_live.py -m airflow_live` | 0 | 2 passed. |
 | `python -m pytest -q tests/test_recovery_live.py -m airflow_live` with `PR05_LIVE=1` | 0 | 1 passed in 30.36s. |
 
-The gate was checked locally. Hosted CI remains unverified. The owner must verify a qualifying evaluation before merging an evaluation-relevant change. This close-out used existing reports and made zero paid calls.
+The gate was checked locally. This repository has no remote, hosted CI result or branch protection. The owner and Claude must review changes before a merge. This close-out used existing reports and made zero paid calls. Local `main` fast-forwarded to `a6d7ca5e02757382c65305f2ef60d51edbd9ed11`. The baseline approval and STATUS verification were recorded in two local commits.
 
 ### PR07
 
-Not run. No test output.
+The tested implementation is `b99eb3ffa8f73b7a3d92cd776ced7bcaf5354cf2` on `feat/pr-demo-ui`. The local demo is available at `http://127.0.0.1:18097/`. The browser uses FastAPI and the existing MCP tools to show failed runs, the selected task, raw logs, DAG dependencies, source measurements and previous-run context. It shows the diagnosis, evidence citations, tool calls, estimated cost, model usage and measured step latency. Existing proposal endpoints record approval or rejection and display the recovery audit. A replay retry is simulated. A recorded v2 investigation is read-only and carries its original date and tested commit.
+
+The approved limits reserve the full permitted model-call allowance in PostgreSQL before an investigation starts. The database serializes competing reservations across sessions and checks both USD caps. The demo defaults to two runs per session and 24 reserved model calls per UTC day, subject to stricter configured money caps. It requires a server key and both USD caps to enable live model calls. The checked image starts with only v2 replay data and uses a non-root runtime user.
+
+Changed files include the browser interface and sanitized v2 recording bundle under `web/`, API wiring in `app/main.py`, caps in `app/demo_limits.py` and `sql/003_demo_limits.sql`, Docker configuration and the two PR07 test files. The recordings package historical model diagnoses and model/tool metadata without evaluator answers, raw model inputs, private trace fields or replay action identifiers. The holdout metric is an aggregate only.
+
+| Start time (ET) | Command | Exit | Actual result |
+|---|---|---:|---|
+| 2026-12-03 13:08:36 | `docker compose up -d --build --wait` | 0 | The application and PostgreSQL containers became healthy. |
+| 2026-12-03 13:10:18 | `curl.exe --fail --silent --show-error http://127.0.0.1:18097/health` | 0 | `{"app":"ready","database":"ready"}` |
+| 2026-12-03 13:10:18 | `docker compose exec -T app python -c …` | 0 | v2 replay only; UID 10001; review, labels, holdout, tests, Airflow and key absent |
+| 2026-12-03 13:10:21 | `docker compose config --services` | 0 | db, app |
+| 2026-12-03 13:10:23 | `python -m pytest -q tests/test_ui.py tests/test_hosted_mode.py` | 0 | 12 passed in 90.34s (0:01:30) |
+| 2026-12-03 13:09:00 | `python -m pytest -q` | 1 | 1 failed, 121 passed, 4 skipped in 254.28s (0:04:14) |
+| 2026-12-03 13:10:40 | `python -c` check of `eval.gate.relevant(['sql/003_demo_limits.sql'])` | 0 | Live evaluation required: True ['sql/003_demo_limits.sql'] |
+| 2026-12-03 13:09:26 | `python -m eval.gate --report eval/reports/v2/attempt-01/local.json --revision b99eb3ffa8f73b7a3d92cd776ced7bcaf5354cf2` | 1 | Evaluation gate failed. Stale revision, dataset, prompt or configuration. |
+| 2026-12-03 13:09:28 | `git diff --exit-code main..HEAD -- scenarios eval app/agent.py app/model_client.py` | 0 | No differences. |
+
+The browser tests covered recorded incident selection, supporting evidence, timeline, usage, replay labeling and read-only controls against the Docker application. A separate local browser session used a deterministic provider with real MCP and PostgreSQL to exercise new diagnosis, approval of a simulated retry, rejection and fallback. API tests also checked concurrent per-session and daily reservations, session isolation, hosted startup restrictions and recording provenance. Desktop and mobile screenshots are in the review package. The disposable Airflow test above exercised a real retry independently of the browser.
+
+The full regression run retains the legacy synthetic v1 CLI fixture failure. Its default v2 baseline mismatch fails closed as designed. Review the test fixture separately before merge. The SQL migration is evaluation-relevant and the existing report is stale for the tested PR07 revision. A qualifying review and a separately authorized v2 evaluation are required before merging PR07. This work made zero paid calls, left the shared ledger unchanged, and used a deterministic provider for the new live-mode UI tests. Hosted CI, deployment, and real-key testing of the PR07 UI remain unverified.
 
 ### PR08
 
@@ -4179,6 +4199,6 @@ Not run. No test output.
 
 ## Live evaluation and deployment evidence
 
-The v1 attempts remain archived. The authorized v2 acceptance and supplementary holdout evidence is reported separately above. v2 gate passed locally. Independent review and owner baseline approval are pending. Baseline approval and deployment remain pending.
+The v1 attempts remain archived. The authorized v2 acceptance and supplementary holdout evidence is reported separately above. The owner approved v2 after Claude issued GO. The PR07 implementation requires a fresh v2 report before merge. Deployment remains pending.
 
 Record actual reports, model/config, commit SHA, pass counts, misses, usage, costs, verified URL and reviewer decision here when available.
