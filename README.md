@@ -1,8 +1,10 @@
 # Pipeline Rescue
 
-Pipeline Rescue is a local incident workbench for failed Airflow pipelines. A data engineer usually has to move between task logs, run history, source checks and a separate recovery interface. This project brings those steps into one investigation and keeps the decision to retry with a person.
+Pipeline Rescue is an incident workbench for failed Airflow pipelines. A data engineer usually has to move between task logs, run history, source checks and a separate recovery interface. This project brings those steps into one investigation and keeps the decision to retry with a person.
 
-**Release status:** Not deployed. The demo runs on synthetic data and scripted failure conditions in a disposable sandbox. It is a portfolio project for reviewing the engineering approach and its limits.
+**Live demo:** [Open Pipeline Rescue on Google Cloud Run](https://pipeline-rescue-elfvf4d5na-uc.a.run.app). The hosted demo replays recorded investigations on synthetic incidents.
+
+Designed & Developed by [Laxmiprasad Nalgonda](https://github.com/Chintu132). This is a personal AI-assisted engineering portfolio project.
 
 ## What you can do
 
@@ -110,6 +112,6 @@ Under Option D, the full deterministic suite checks software behavior. The focus
 
 ## Deployment handoff
 
-The proposed first release is one Render Docker web service with a dedicated Neon PostgreSQL database. It would serve recorded replay with no model key or hosted Airflow. Cloud deployment, public access, provider behavior and an external HTTPS URL remain unverified. The handoff covers costs, startup, endpoint checks, rollback and shutdown.
+The public demo runs on Google Cloud Run with a dedicated Neon Free PostgreSQL database. It serves recorded v2 investigations. Hosted checks verified HTTPS, session isolation, all 20 recordings, and the desktop and mobile interfaces. Recovery proposals in replay are read-only.
 
-[Deployment readiness and runbook](docs/deployment.md) · [Evidence-backed portfolio and resume claims](docs/resume-evidence.md)
+[Cloud Run deployment and test results](STATUS.md#cp3-cloud-run-publication-and-hosted-verification)

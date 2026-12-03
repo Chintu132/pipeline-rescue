@@ -101,6 +101,14 @@ def test_browser_recorded_selection_evidence_timeline_and_recovery_isolation(bro
     expect(mobile.get_by_text("Recorded evaluation trace", exact=True)).to_be_visible(timeout=30_000)
     assert mobile.evaluate("document.documentElement.scrollWidth") == 390
 
+    for viewport in (page, mobile):
+        expect(viewport.get_by_text("Designed & Developed by Laxmiprasad Nalgonda", exact=True)).to_be_visible()
+        about = viewport.get_by_role("region", name="About Pipeline Rescue")
+        expect(about).to_contain_text("personal AI-assisted engineering portfolio project")
+        expect(about.get_by_role("link", name="GitHub profile")).to_have_attribute(
+            "href", "https://github.com/Chintu132",
+        )
+
     if external and (destination := os.environ.get("PIPELINE_RESCUE_SCREENSHOTS")):
         root = Path(destination)
         root.mkdir(parents=True, exist_ok=True)
