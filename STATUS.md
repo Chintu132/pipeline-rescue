@@ -11,7 +11,7 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 | PR03 — Adapters and MCP tools | `feat/pr-mcp-tools` | Done | Y | Six tools verified over stdio against all 20 cases. Earlier regression tests passed. |
 | PR04 — Agent and incident diagnosis | `feat/pr-agent-diagnosis` | Done | Y | Both live OpenAI cases, stored traces, and regression suites verified. |
 | PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Done | Y | Approval, isolation, live retry, PostgreSQL audit and regressions verified. |
-| PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Blocked | N | Attempt 03 scored 16/20 on dataset v1. Local gate failed. CP2 remains REVISE. On 2026-12-03 the owner approved a controlled dataset v2 for intake cases 03/04/13/20 and the case 05 prompt fix. Rubric review comes first. No paid run is authorized. |
+| PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Blocked | N | Attempt 03 scored 16/20 on dataset v1. Local gate failed. CP2 remains REVISE. On 2026-12-03 the owner approved a controlled dataset v2 for intake cases 03/04/13/20 and the case 05 prompt fix. Phase A is complete and awaiting independent rubric review. No paid run is authorized. |
 | PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Not started | N | Pending preceding task / release authorization |
 | PR08 — Release documentation and verified deployment handoff | `feat/pr-release-docs` | Not started | N | Pending preceding task / release authorization |
 
@@ -3602,6 +3602,157 @@ Claude independently confirmed attempt 03 on dataset v1:
 - merging PR06
 - starting PR07
 - pushing or deploying
+
+#### CP2 Phase A implementation and evidence, 2026-12-03
+
+Approval record commit `7b795412e5b02933a9c972befb9d80b8df95ca74`. Tested implementation and design commit `93fb1ac4c218cd2a4b16af8028ad559383bc432c`.
+
+The prompt gained exactly the two neutral Case 05 sentences authorized in the implementation prompt. Scripted tests assert that an abstention requesting recovery fails without repair or retry, and that a valid abstention persists in PostgreSQL without a proposal or action. The existing label and alias leak test passed in the scenario suite.
+
+Added the [intake rubric](review/CP2-intake-rubric.md) and [eight-case holdout design](eval/holdout/DESIGN.md) as evaluation-only documents.
+
+- Agent, evaluation and scenarios. 51 passed in 33.63s
+- Database, adapters, and MCP. 43 passed, 1 skipped in 34.04s
+- The optional live Airflow comparison needs an explicit local sandbox flag and is outside the Phase A deterministic suite.
+- V1 data, prior attempts and ledger are unchanged. Dataset SHA-256 `ecb4790028ca2e325947467c47ead94fdfefbcf8868a7872cfbc2881db2bed45`.
+- Zero paid calls. The cumulative upper charge remains $0.044465875 of $0.50.
+
+The console-script invocation could not import the repository-local eval package. The final invocation used `python -m pytest` from the repository root. The workflow lint ran locally. The review package preserves the raw command logs, including terminal padding.
+
+- Initial database start with the Docker engine stopped. `2026-12-03T11:47:02.5472517-05:00`. Exit `1`.
+
+```powershell
+docker compose -p pipeline-rescue-pr02-app up -d --wait db
+```
+
+```text
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+```
+
+- Database start after the engine was available. `2026-12-03T11:48:15.6210159-05:00`. Exit `0`.
+
+```powershell
+docker compose -p pipeline-rescue-pr02-app up -d --wait db
+```
+
+```text
+time="2026-12-03T11:48:17-05:00" level=warning msg="Found orphan containers (pipeline-rescue-pr02-app-airflow-1, pipeline-rescue-pr02-app-metadata-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container pipeline-rescue-pr02-app-db-1 Starting
+ Container pipeline-rescue-pr02-app-db-1 Started
+ Container pipeline-rescue-pr02-app-db-1 Waiting
+ Container pipeline-rescue-pr02-app-db-1 Healthy
+```
+
+- Initial pytest console-script invocation. `2026-12-03T11:49:10.6138375-05:00`. Exit `2`.
+
+```powershell
+pytest -q tests/test_eval.py tests/test_agent.py tests/test_scenarios.py
+```
+
+```text
+
+=================================== ERRORS ====================================
+_____________________ ERROR collecting tests/test_eval.py _____________________
+ImportError while importing test module 'C:\Users\LAXMI\Documents\Codex\2026-12-01\c-users-laxmi-desktop-ai-portfolio-2\outputs\pipeline-rescue\tests\test_eval.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\LAXMI\AppData\Local\Programs\Python\Python311\Lib\importlib\__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_eval.py:22: in <module>
+    from eval.gate import GateFailure, check_report, relevant
+E   ModuleNotFoundError: No module named 'eval'
+=========================== short test summary info ===========================
+ERROR tests/test_eval.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 3.73s
+```
+
+- PostgreSQL service for the final suites. `2026-12-03T11:49:58.4639210-05:00`. Exit `0`.
+
+```powershell
+docker compose -p pipeline-rescue-pr02-app up -d --wait db
+```
+
+```text
+time="2026-12-03T11:49:58-05:00" level=warning msg="Found orphan containers (pipeline-rescue-pr02-app-airflow-1, pipeline-rescue-pr02-app-metadata-1) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container pipeline-rescue-pr02-app-db-1 Starting
+ Container pipeline-rescue-pr02-app-db-1 Started
+ Container pipeline-rescue-pr02-app-db-1 Waiting
+ Container pipeline-rescue-pr02-app-db-1 Healthy
+```
+
+- Agent, evaluation and scenario suites. `2026-12-03T11:50:01.4823227-05:00`. Exit `0`.
+
+```powershell
+python -m pytest -q tests/test_eval.py tests/test_agent.py tests/test_scenarios.py
+```
+
+```text
+...................................................                      [100%]
+51 passed in 33.63s
+```
+
+- PostgreSQL, incidents, actions, adapters and MCP suites. `2026-12-03T11:50:36.6191071-05:00`. Exit `0`.
+
+```powershell
+python -m pytest -q tests/test_foundation.py tests/test_incidents.py tests/test_actions.py tests/test_adapters.py tests/test_mcp.py
+```
+
+```text
+...........................................s                             [100%]
+43 passed, 1 skipped in 34.04s
+```
+
+- Stop the Phase A PostgreSQL service. `2026-12-03T11:51:11.9646452-05:00`. Exit `0`.
+
+```powershell
+docker compose -p pipeline-rescue-pr02-app stop db
+```
+
+```text
+ Container pipeline-rescue-pr02-app-db-1 Stopping
+ Container pipeline-rescue-pr02-app-db-1 Stopped
+```
+
+- Local workflow lint. `2026-12-03T11:49:20.3609373-05:00`. Exit `0`.
+
+```powershell
+& ../../work/actionlint/actionlint.exe .github/workflows/pipeline-rescue.yml
+```
+
+No output.
+
+- Frozen data, reports, model, schemas and gate diff. `2026-12-03T11:49:21.4379661-05:00`. Exit `0`.
+
+```powershell
+git diff --exit-code e4ccf9f -- eval/cases.json eval/labels.json scenarios/evidence.json scenarios/fixtures/catalog.json eval/reports eval/gate.py eval/score.py eval/run.py app/model_client.py app/tool_contracts.py
+```
+
+No output.
+
+- Frozen dataset hash. `2026-12-03T11:49:21.5912195-05:00`. Exit `0`.
+
+```powershell
+python -c "from eval.score import dataset,digest; expected='ecb4790028ca2e325947467c47ead94fdfefbcf8868a7872cfbc2881db2bed45'; actual=digest(dataset('HEAD')); assert actual == expected; print(actual)"
+```
+
+```text
+ecb4790028ca2e325947467c47ead94fdfefbcf8868a7872cfbc2881db2bed45
+```
+
+- Paired evidence table check. `2026-12-03T11:50:26.4501781-05:00`. Exit `0`.
+
+```powershell
+python ../../work/cp2a-design-check.py
+```
+
+```text
+Checked 4 intake and 8 holdout design rows. Each single-tool projection leaves two labels per cohort.
+Paired rows distinguish the intended fixture labels. Production interpretation remains for Claude review.
+```
+
+Phase A stops at independent review. The candidate rubric preserves two-tool ambiguity in the controlled matrix. Case 20's proposed zero decoded records do not demonstrate that only part of the data records arrived. Case 13 also depends on the completeness of the opened extract and the ledger observation. Claude must review those assumptions before Phase B. PR06 stays blocked on the previous v1 result of 16/20 and 5/6 citations. Phase B and any further paid run require their separate approvals.
 
 ### PR07
 
