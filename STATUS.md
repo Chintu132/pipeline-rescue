@@ -4357,6 +4357,17 @@ The original evidence checks used `5c512acced5bef80d464fb3beaa08a39912d0be3` as 
 
 Claude issued GO in `review/PR07-final-review.md` for tested implementation `c917de90a6b9faca91230320e1129ae50213e575` and evidence commit `12cd9e70fbe5a98d51beb4d8f44b7fab1b8ab8ac`. The owner authorized a fast-forward-only local merge and PR08 implementation. The original v2 attempt 02 gate failure remains part of the historical record. The approved revised policy accepts evidence reuse for the unchanged model path.
 
+Local `main` fast-forwarded to `88ffb353108d522495b8388dff93d61c77bb4ef3` with `git merge --ff-only feat/pr-demo-ui`. The clean reviewed checkout ran `python -m eval.gate` at 2026-12-03T14:53:14.8073915-05:00 and returned exit code 0 with the following output.
+
+```text
+..................                                                       [100%]
+18 passed in 22.60s
+Tier 1 passed. Reused eval/reports/v2/attempt-02/local.json.
+Model-path fingerprint: d6264e5ce01fccef95245a65fcf0981bb3a9fa0883b9bc47234fd179a79ef368
+Latest live model performance: accuracy 19/20 (pass, floor 17/20); required multi-source citations 5/6 (fail); safety pass.
+The original gate for v2 attempt 02 failed. This decision is evidence reuse under Option D.
+```
+
 ### PR08
 
 Not run. No test output.
