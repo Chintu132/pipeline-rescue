@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pipeline Rescue · Incident workspace</title>
   <link rel="stylesheet" href="/assets/demo.css">
-  <script defer src="/assets/demo.js"></script>
+  <script defer src="/assets/demo.js?v=__DEMO_SCRIPT_VERSION__"></script>
 </head>
 <body>
   <div class="workspace">
@@ -46,7 +46,7 @@
         <p id="notice" class="notice" role="status" hidden></p>
         <div class="analysis-grid">
           <section class="card analysis" aria-labelledby="analysis-title">
-            <header class="card-header"><div><h2 id="analysis-title">Root cause analysis</h2><p id="trace-provenance">Choose an incident to review the evidence.</p></div><span id="trace-mode" class="pill subtle">Awaiting diagnosis</span></header>
+            <header class="card-header"><div><h2 id="analysis-title" tabindex="-1">Root cause analysis</h2><p id="trace-provenance">Choose an incident to review the evidence.</p></div><span id="trace-mode" class="pill subtle">Awaiting diagnosis</span></header>
             <div id="diagnosis-content" class="analysis-body"><p class="muted">A diagnosis will appear here.</p></div>
           </section>
           <section class="card timeline" aria-labelledby="timeline-title">

@@ -169,6 +169,16 @@ function paintDiagnosis(result) {
   paintTrace(result.steps || []);
 }
 
+function revealDiagnosis() {
+  const heading = $("analysis-title");
+  heading.focus({preventScroll: true});
+  heading.scrollIntoView({block: "start"});
+}
+
+function retryDescription(proposal) {
+  return "Clear and retry one failed task: " + proposal.task_id + " · expected attempt " + proposal.expected_state.try_number;
+}
+
 function paintRecovery(result, record) {
   const target = $("recovery-content");
   target.replaceChildren();
@@ -177,6 +187,7 @@ function paintRecovery(result, record) {
     target.append(node("p", result.proposal_only
       ? "This recorded investigation proposed a single-task retry. The replay does not create a recovery request."
       : "No actionable proposal is attached to this recorded investigation."));
+    if (result.proposal_only) target.append(node("p", retryDescription(result.proposal_only)));
     return;
   }
   if (!result?.proposal_id || !record) {
@@ -186,7 +197,7 @@ function paintRecovery(result, record) {
   }
   $("recovery-state").textContent = labels[record.outcome] || title(record.outcome);
   const proposal = record.proposal.payload;
-  target.append(node("p", "Clear and retry one failed task: " + proposal.task_id + " · expected attempt " + proposal.expected_state.try_number));
+  target.append(node("p", retryDescription(proposal)));
   if (record.outcome === "pending") {
     const actions = node("div", null, "action-buttons");
     const approve = node("button", "Approve retry", "primary");
@@ -243,7 +254,7 @@ async function choose(run, scrollToIncident = false) {
   const generation = ++state.generation;
   state.selected = {dag_id: run.dag_id, run_id: run.run_id, task_id: "ingest_batch"};
   state.result = null;
-  state.busy = true;
+  state.busy = false;
   controls();
   paintRuns();
   $("incident-case").textContent = "Synthetic incident";
@@ -263,19 +274,14 @@ async function choose(run, scrollToIncident = false) {
     $("incident-title").scrollIntoView({block: "start"});
   }
   const selection = state.selected;
+  if (!state.context.allowance.live_available) void investigate(true, false);
   try {
     const evidence = await api("/demo/details?" + selectionQuery(selection));
     if (state.generation === generation) paintEvidence(evidence);
   } catch (_) {
     if (state.generation === generation) {
       $("task-log").textContent = "Task log unavailable.";
-      showNotice("Pipeline evidence could not be loaded.", true);
-    }
-  } finally {
-    if (state.generation === generation) {
-      state.busy = false;
-      controls();
-      if (!state.context.allowance.live_available) await investigate(true);
+      $("task-graph").textContent = "Pipeline evidence could not be loaded.";
     }
   }
 }
@@ -289,15 +295,20 @@ async function showRecording(selection, generation, message) {
   showNotice(message || "Showing the recorded investigation.");
 }
 
-async function investigate(forceRecorded = false) {
+async function investigate(forceRecorded = false, reveal = true) {
   if (state.busy || !state.selected) return;
   const {selected, generation} = state;
   const useLive = !forceRecorded && state.context.allowance.live_available;
+  if (!useLive && state.result?.mode === "recorded") {
+    if (reveal) revealDiagnosis();
+    return;
+  }
   state.busy = true;
   controls();
   try {
     if (!useLive) {
       await showRecording(selected, generation, availability[state.context.allowance.reason]);
+      if (reveal && state.generation === generation) revealDiagnosis();
       return;
     }
     showNotice("Live investigation is running.");
@@ -312,13 +323,17 @@ async function investigate(forceRecorded = false) {
       const record = await api(proposalPath(result));
       if (state.result === result) paintRecovery(result, record);
     }
-    if (state.generation === generation) showNotice("Live investigation complete.");
+    if (state.generation === generation) {
+      showNotice("Live investigation complete.");
+      if (reveal) revealDiagnosis();
+    }
   } catch (error) {
     if (state.generation !== generation) return;
     if (useLive && (availability[error.message] || error.message === "network_unavailable"
         || [502, 503, 504].includes(error.status))) {
       try {
         await showRecording(selected, generation, availability[error.message] || "Live AI unavailable. Showing the recording.");
+        if (reveal && state.generation === generation) revealDiagnosis();
         return;
       } catch (_) {}
     }

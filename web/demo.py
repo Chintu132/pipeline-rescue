@@ -3,12 +3,13 @@
 import asyncio
 import json
 from functools import lru_cache
+from hashlib import sha256
 from pathlib import Path
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 
 from app.agent import Limits
 from app.demo_limits import demo_allowance
@@ -28,9 +29,16 @@ def recordings():
     return json.loads((WEB / "recordings/v2.json").read_text(encoding="utf-8"))
 
 
+@lru_cache(maxsize=1)
+def demo_page():
+    script_version = sha256((WEB / "assets/demo.js").read_bytes()).hexdigest()[:16]
+    return (WEB / "index.html").read_text(encoding="utf-8").replace("__DEMO_SCRIPT_VERSION__", script_version)
+
+
 @router.get("/", include_in_schema=False)
 def home():
-    return FileResponse(WEB / "index.html", headers={
+    return HTMLResponse(demo_page(), headers={
+        "Cache-Control": "no-cache",
         "Content-Security-Policy": "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "no-referrer",

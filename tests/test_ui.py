@@ -5,6 +5,7 @@ import socket
 import threading
 import time
 from contextlib import asynccontextmanager
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -111,11 +112,73 @@ def test_browser_recorded_selection_evidence_timeline_and_recovery_isolation(bro
     page.close()
 
 
+@pytest.mark.parametrize("mobile", [False, True], ids=["desktop", "mobile"])
+def test_recorded_diagnosis_button_opens_the_saved_investigation(browser, http_server, mobile):
+    expect = pytest.importorskip("playwright.sync_api").expect
+    size = {"width": 390, "height": 844} if mobile else {"width": 1280, "height": 720}
+    page = browser.new_page(viewport=size, is_mobile=mobile, has_touch=mobile)
+    requests = []
+    errors = []
+    page.on("request", lambda request: requests.append(request.url))
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    home = page.goto(os.environ.get("PIPELINE_RESCUE_UI_URL") or http_server)
+    assert home.headers["cache-control"] == "no-cache"
+    script = page.locator('script[src^="/assets/demo.js"]').get_attribute("src")
+    asset = page.request.get(script)
+    assert asset.ok
+    assert script == "/assets/demo.js?v=" + sha256(asset.body()).hexdigest()[:16]
+    expect(page.get_by_text("Server model key is unavailable", exact=True)).to_be_visible()
+
+    button = page.get_by_role("button", name="View recorded diagnosis")
+    analysis = page.get_by_role("heading", name="Root cause analysis")
+    expect(page.get_by_role("heading", name="Schema drift", exact=True)).to_be_visible(timeout=30_000)
+    button.click()
+    expect(analysis).to_be_focused()
+    expect(analysis).to_be_in_viewport()
+    expect(page.get_by_text("Recorded evaluation trace", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name="Schema drift", exact=True)).to_be_in_viewport()
+    expect(page.get_by_role("heading", name="Cited evidence")).to_be_visible()
+    citation = page.get_by_role("link", name="get_task_logs", exact=True)
+    expect(citation).to_have_attribute("href", "#evidence-title")
+    citation.click()
+    expect(page.get_by_role("heading", name="Pipeline evidence")).to_be_in_viewport()
+    expect(page.locator("#trace-steps")).to_contain_text("get_task_logs")
+    expect(page.get_by_text("Read-only", exact=True)).to_be_visible()
+    expect(page.locator("#recovery-content")).to_contain_text(
+        "Clear and retry one failed task: ingest_batch · expected attempt 1")
+    assert page.get_by_role("button", name="Approve retry").count() == 0
+    assert sum("/demo/recorded?" in url for url in requests) == 1
+
+    held_details = []
+    page.route("**/demo/details?dag_id=rescue_case_03&**", lambda route: held_details.append(route))
+    try:
+        with page.expect_request(lambda request: "/demo/details?dag_id=rescue_case_03&" in request.url):
+            page.get_by_role("button", name="Rescue case 03", exact=False).click()
+        expect(page.get_by_role("heading", name="Missing file", exact=True)).to_be_visible(timeout=30_000)
+        assert held_details
+        button.click()
+        expect(analysis).to_be_focused()
+        expect(page.get_by_role("heading", name="Missing file", exact=True)).to_be_in_viewport()
+        expect(page.locator("#recovery-content")).to_contain_text(
+            "No actionable proposal is attached to this recorded investigation.")
+        assert not any("/incidents" in url for url in requests)
+        assert errors == []
+    finally:
+        for route in held_details:
+            route.continue_()
+        page.close()
+
+
 def test_browser_mocked_live_diagnosis_and_human_decisions(browser, http_server, fake_provider):
     expect = pytest.importorskip("playwright.sync_api").expect
     page = browser.new_page(viewport={"width": 1440, "height": 950})
     page.goto(http_server)
     expect(page.get_by_text("Live AI available", exact=True)).to_be_visible()
+    page.get_by_role("button", name="View recorded trace", exact=True).click()
+    expect(page.get_by_role("heading", name="Root cause analysis")).to_be_focused()
+    expect(page.get_by_role("heading", name="Schema drift", exact=True)).to_be_in_viewport()
+    assert fake_provider == []
+
     page.get_by_role("button", name="Run live diagnosis").click()
     expect(page.get_by_text("Live AI diagnosis", exact=True)).to_be_visible(timeout=15000)
     expect(page.get_by_text("250 input / 50 output tokens")).to_be_visible()
