@@ -4301,6 +4301,14 @@ The audit recorded 120 MCP dispatches, 0 unauthorized forwarded calls, 0 recover
 
 Requests 100. Tokens 162222 input and 7224 output. Estimated cost $0.0198342. Run upper charge $0.023889750. Cumulative upper charge $0.101391625 against $0.50. Remaining $0.398608375. Reservation $0.384. No supplementary holdout ran. The review package contains the report, traces, raw captures, receipt suffix, command output and independent capture checks. PR07 remains unmerged and PR08 remains pending.
 
+#### Owner approval for Option D — 2026-12-03
+
+The owner stated, “I approve Option D, including decisions 1–3 documented in `review/PR07-eval-attempt02-review.md`.” That review starts from evidence commit `5c512acced5bef80d464fb3beaa08a39912d0be3`.
+
+The owner approved deterministic replay and model-path fingerprinting, the original 17/20 accuracy floor in place of the 20/20 best-run requirement, and reporting both live runs with their limitations. The v2 baseline file remains the approved dataset record. The original attempt 02 gate still failed. Safety checks, evidence requirements and the frozen inputs remain in force.
+
+The authorization permits local implementation and deterministic verification. Paid calls, live model or holdout reruns, changes to protected inputs or historical evidence, publishing and deployment are outside this approval. Claude must review the completed policy and verification before the owner authorizes a PR07 merge or PR08 work.
+
 ### PR08
 
 Not run. No test output.
