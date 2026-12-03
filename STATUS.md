@@ -13,13 +13,13 @@ Claude CP1: Pipeline Rescue REVISE (amendments applied), PropIntel GO with amend
 | PR05 — Approval-controlled recovery | `feat/pr-safe-recovery` | Done | Y | Approval, isolation, live retry, PostgreSQL audit and regressions verified. |
 | PR06 — Evaluation and PR gate | `feat/pr-eval-gate` | Done | Y | Claude issued GO. The owner approved v2 and the local gate held at 20/20. |
 | PR07 — Demo interface and Docker packaging | `feat/pr-demo-ui` | Done | Y | Claude issued GO after independently verifying Option D. The owner approved the local merge. |
-| PR08 — Release documentation and verified deployment handoff | `feat/pr-release-docs` | Review | N | Local release checks passed. CP3 and hosted verification remain pending. |
+| PR08 — Release documentation and verified deployment handoff | `feat/pr-release-docs` | Done | Y (local) | Claude issued local GO. Public publication and hosted verification are tracked separately below. |
 
 ## Review checkpoints
 
 | Project | CP1 Architecture | CP2 Local agent + eval | CP3 Release docs/demo |
 |---|---|---|---|
-| Pipeline Rescue | REVISE → amendments applied; owner authorized PR01 | GO. The owner approved the v2 acceptance baseline. | Pending |
+| Pipeline Rescue | REVISE → amendments applied; owner authorized PR01 | GO. The owner approved the v2 acceptance baseline. | GO for local release. Publication and hosted verification pending. |
 
 The owner supplied the CP1 review from Claude on 2026-12-01. Claude reviewed the planning files before the Git repository existed, so CP1 has no reviewed commit SHA. The approved plan is now in the local repository on `main` at `51d431e595e3a4125c0e0f7cf6607bfe1655a60b`. The owner reported that the follow-up review accepted the PR01 native test evidence, database initialization, health endpoint, and workflow validation. The later container verification passed.
 
@@ -4407,6 +4407,12 @@ The full suite and the focused gate are separate required checks. The four opt-i
 
 The documented hosting plan uses one Render Docker service with a dedicated Neon database, conditional on approved provisioning and current account limits. The first hosted demo would use v2 recorded replay with no model key. Actual HTTPS, secure proxy cookie handling, database access, access controls, cold starts, public availability and hosted rollback are unverified. Cases 03, 19 and 96 remain documented limitations.
 
+
+### CP3 publication and deployment approval
+
+Claude issued GO for the local release in `review/CP3-release-review.md` at tested implementation `d5add15bb676e15f5c7cb6b63eec632c541ab963` and evidence commit `49eb35f333609447fc603a34af360a1953f330c8`. The owner authorized the local fast-forward, publication of `main` only after the pre-push checks and creation of the empty GitHub repository, and recorded-only Render/Neon deployment under the review plan.
+
+On December 3, 2026 the owner confirmed P2, “Yes, publish as-is,” and accepted publication of the Git commit author email and existing local Windows paths without rewriting history. Optional B2 screenshot changes are skipped. The owner performs account creation, secret entry and dashboard actions. Any payment method, paid plan or additional spending requires approval. The hosted deployment must have no OpenAI API key or live-model execution. Claude must independently verify publication and the hosted result before the release is declared complete.
 
 ## Live evaluation and deployment evidence
 
