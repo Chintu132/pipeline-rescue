@@ -124,7 +124,7 @@ def test_recorded_diagnosis_button_opens_the_saved_investigation(browser, http_s
     home = page.goto(os.environ.get("PIPELINE_RESCUE_UI_URL") or http_server)
     assert home.headers["cache-control"] == "no-cache"
     script = page.locator('script[src^="/assets/demo.js"]').get_attribute("src")
-    asset = page.request.get(script)
+    asset = page.request.get(home.url.rstrip("/") + script)
     assert asset.ok
     assert script == "/assets/demo.js?v=" + sha256(asset.body()).hexdigest()[:16]
     expect(page.get_by_text("Server model key is unavailable", exact=True)).to_be_visible()
