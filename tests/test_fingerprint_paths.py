@@ -26,3 +26,10 @@ def test_only_flat_pngs_in_docs_screenshots_are_covered():
     ):
         assert not tier_one_path(path), path
         assert relevant([path]), path
+
+
+def test_removing_the_retired_internal_notes_needs_no_rerun():
+    retired = ["ARCHITECTURE.md", "CODEX_INSTRUCTIONS.md", "DEPLOYMENT.md", "STATUS.md", "TASKS.md"]
+    assert not relevant(retired)
+    assert relevant(retired + ["app/model_client.py"])
+    assert relevant(["NOTES.md"])  # other root files still need review

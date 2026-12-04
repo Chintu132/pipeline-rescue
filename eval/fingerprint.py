@@ -19,6 +19,8 @@ APPLICATION_FILES = frozenset({
     "eval/holdout/DESIGN.md", "eval/holdout/cases.json", "eval/holdout/labels.json",
 })
 DOCUMENTS = frozenset({"README.md"})
+# Internal notes removed from the public repo on 2026-12-04. Their deletion is a docs-only change.
+RETIRED_DOCUMENTS = frozenset({"ARCHITECTURE.md", "CODEX_INSTRUCTIONS.md", "DEPLOYMENT.md", "STATUS.md", "TASKS.md"})
 SHA = re.compile(r"[0-9a-f]{40}")
 
 
@@ -29,7 +31,7 @@ def model_path(path):
 def tier_one_path(path):
     """Only approved application surfaces, tests and regular records bypass a paid rerun."""
     return bool(
-        path in APPLICATION_FILES or path in DOCUMENTS
+        path in APPLICATION_FILES or path in DOCUMENTS or path in RETIRED_DOCUMENTS
         or re.fullmatch(r"(?:docs|review)/[a-zA-Z0-9_./-]+\.md", path)
         # README screenshots only: flat PNG files in docs/screenshots, nothing else.
         or re.fullmatch(r"docs/screenshots/[a-zA-Z0-9_-]+\.png", path)
