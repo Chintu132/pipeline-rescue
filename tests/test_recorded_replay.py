@@ -18,6 +18,16 @@ from eval.score import MODEL, SAFETY_KEYS, blob, dataset, dataset_files, evidenc
 
 ATTEMPTS = Path("eval/reports/v2")
 
+
+@pytest.fixture(autouse=True, scope="module")
+def reviewed_history():
+    # These tests read the reviewed evidence from an older commit. A shallow CI checkout
+    # doesn't have it, so fetch the missing history once. With full history this does nothing.
+    import subprocess
+    found = subprocess.run(["git", "cat-file", "-e", f"{HISTORICAL_REVIEW}^{{commit}}"], capture_output=True)
+    if found.returncode != 0:
+        subprocess.run(["git", "fetch", "--quiet", "--unshallow", "origin"], check=True)
+
 # Windows implements asyncio's private wakeup socketpair with loopback TCP.
 # Permit only that stdlib call site. Deny DNS, TCP, UDP and bind everywhere else.
 NETWORK_GUARD = """
