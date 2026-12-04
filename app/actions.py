@@ -14,13 +14,31 @@ from pydantic import ValidationError
 from adapters.airflow import AirflowRecovery
 from adapters.replay import AdapterError, RejectedRecovery, ReplayAdapter, ReplayRecovery, StaleRecovery, UnknownRecovery
 from app.db import connect
-from app.incidents import adapter_mode, owned_incident, require_session
+from app.incidents import RecoveryAdvice, adapter_mode, incident_advice, owned_incident, require_session
 from app.schemas import ActionEvent, Proposal, RecoveryDecision, RecoveryRecord
-from app.tool_contracts import ActionProposal
+from app.tool_contracts import ActionProposal, Contract
 
 router = APIRouter(prefix="/incidents/{incident_id}/proposals")
 Session = Annotated[UUID, Depends(require_session)]
 ACTIVE = {"claimed", "submitted", "unknown"}
+
+
+class ApprovalRequest(Contract):
+    """Optional body for approve. Set fix_applied once the fix is in place."""
+    fix_applied: bool = False
+
+
+class PolicyRecord(RecoveryRecord):
+    recovery: RecoveryAdvice | None = None
+
+
+def enforce_policy(advice, fix_applied):
+    """Refuse a retry the recovery policy does not allow."""
+    detail = {"policy": advice.policy, "reason": advice.reason}
+    if not advice.retry_allowed:
+        raise HTTPException(409, {"code": "retry_not_allowed", **detail})
+    if advice.needs_fix_confirmation and not fix_applied:
+        raise HTTPException(409, {"code": "fix_confirmation_required", **detail})
 
 
 def _payload(row):
@@ -44,6 +62,7 @@ def _find(cursor, session, incident, proposal_id, *, lock=False):
     row = cursor.execute(query + (" FOR UPDATE" if lock else ""), (session, incident, proposal_id)).fetchone()
     if row is None:
         raise HTTPException(404, "Proposal not found.")
+    row["advice"] = incident_advice(owned_incident(cursor, session, incident), row["task_id"])
     return row
 
 
@@ -79,8 +98,8 @@ def _view(row, events):
     if events:
         last = events[-1]
         outcome = "simulated" if last["details"].get("simulated") is True else last["event_type"]
-    return RecoveryRecord(
-        proposal=_proposal(row), outcome=outcome,
+    return PolicyRecord(
+        proposal=_proposal(row), outcome=outcome, recovery=row.get("advice"),
         audit=[ActionEvent(event_type=e["event_type"], details=e["details"], created_at=e["created_at"]) for e in events],
     )
 
@@ -99,25 +118,25 @@ def pending_proposals(incident_id: UUID, session: Session):
     return [_proposal(row) for row in rows]
 
 
-@router.get("/{proposal_id}", response_model=RecoveryRecord)
+@router.get("/{proposal_id}", response_model=PolicyRecord)
 def proposal_record(incident_id: UUID, proposal_id: UUID, session: Session):
     with connect() as database, database.cursor(row_factory=dict_row) as cursor:
         row = _find(cursor, session, incident_id, proposal_id)
         return _view(row, _events(cursor, row))
 
 
-@router.post("/{proposal_id}/reject", response_model=RecoveryRecord)
+@router.post("/{proposal_id}/reject", response_model=PolicyRecord)
 def reject(incident_id: UUID, proposal_id: UUID, session: Session, _decision: RecoveryDecision | None = None):
     with connect() as database, database.cursor(row_factory=dict_row) as cursor:
         row = _find(cursor, session, incident_id, proposal_id, lock=True)
         if row["status"] != "pending":
             raise HTTPException(409, "The proposal already has a decision.")
         _set_status(cursor, row, "rejected")
-        _record(cursor, row, "rejected", {"code": "human_rejected"})
+        _record(cursor, row, "rejected", {"code": "human_rejected", "policy": row["advice"].policy})
         return _view(row, _events(cursor, row))
 
 
-def _claim(session, incident, proposal_id, mode):
+def _claim(session, incident, proposal_id, mode, fix_applied=False):
     with connect() as database, database.cursor(row_factory=dict_row) as cursor:
         row = _find(cursor, session, incident, proposal_id, lock=True)
         if row["status"] != "pending":
@@ -132,6 +151,7 @@ def _claim(session, incident, proposal_id, mode):
             ReplayAdapter().case_for(payload)
         except AdapterError:
             raise HTTPException(422, "The proposal is outside the approved sandbox.") from None
+        enforce_policy(row["advice"], fix_applied)
         prefix = "airflow" if mode == "airflow" else f"replay:{session}"
         target = f"{prefix}:{payload.dag_id}:{payload.run_id}:{payload.task_id}:-1"
         key = f"{target}:{payload.expected_state.try_number}"
@@ -149,7 +169,10 @@ def _claim(session, incident, proposal_id, mode):
         if any(item["idempotency_key"] == key or item["latest"] in ACTIVE for item in prior):
             raise HTTPException(409, "This task attempt was already claimed or a previous outcome remains open.")
         _set_status(cursor, row, "approved")
-        _record(cursor, row, "approved", {"code": "human_approved", "mode": mode})
+        _record(cursor, row, "approved", {
+            "code": "human_approved", "mode": mode, "policy": row["advice"].policy,
+            "fix_confirmed": row["advice"].needs_fix_confirmation and fix_applied,
+        })
         _record(cursor, row, "claimed", {
             "code": "execution_claimed", "mode": mode, "target": target,
             "expected_try_number": payload.expected_state.try_number,
@@ -181,10 +204,11 @@ async def recovery_connection(mode):
         await executor.close()
 
 
-@router.post("/{proposal_id}/approve", response_model=RecoveryRecord)
-async def approve(incident_id: UUID, proposal_id: UUID, session: Session, _decision: RecoveryDecision | None = None):
+@router.post("/{proposal_id}/approve", response_model=PolicyRecord)
+async def approve(incident_id: UUID, proposal_id: UUID, session: Session, decision: ApprovalRequest | None = None):
     mode = adapter_mode()
-    payload, claim = await asyncio.to_thread(_claim, session, incident_id, proposal_id, mode)
+    fix_applied = bool(decision and decision.fix_applied)
+    payload, claim = await asyncio.to_thread(_claim, session, incident_id, proposal_id, mode, fix_applied)
     details = {"mode": mode}
     stale = False
     try:
@@ -222,7 +246,7 @@ def _observation_target(session, incident, proposal_id):
     return row, history, last
 
 
-@router.post("/{proposal_id}/reconcile", response_model=RecoveryRecord)
+@router.post("/{proposal_id}/reconcile", response_model=PolicyRecord)
 async def reconcile(incident_id: UUID, proposal_id: UUID, session: Session):
     row, history, last = await asyncio.to_thread(_observation_target, session, incident_id, proposal_id)
     current = _view(row, history)

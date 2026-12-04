@@ -1,7 +1,7 @@
 "use strict";
 
 const $ = id => document.getElementById(id);
-const state = {context: null, runs: [], selected: null, result: null, generation: 0, busy: false, detailsLoading: false};
+const state = {context: null, runs: [], titles: {}, selected: null, result: null, generation: 0, busy: false, detailsLoading: false};
 const availability = {
   model_not_configured: "Server model key is unavailable",
   demo_model_not_approved: "The configured model is outside the demo allowance",
@@ -46,6 +46,7 @@ async function api(path, options = {}) {
     const payload = await response.json().catch(() => null);
     const failure = new Error(payload?.detail?.code || "request_failed");
     failure.status = response.status;
+    failure.reason = payload?.detail?.reason;
     throw failure;
   }
   return response.status === 204 ? null : response.json();
@@ -63,15 +64,15 @@ function showNotice(text, error = false) {
 }
 
 function paintContext() {
-  const {mode, dataset, allowance} = state.context;
+  const {mode, allowance} = state.context;
   $("adapter-label").textContent = mode === "airflow" ? "Airflow sandbox" : "Replay mode";
-  $("dataset-label").textContent = "Dataset " + dataset;
   $("model-state").textContent = allowance.live_available ? "Live AI available" : "Recorded fallback";
   const micros = value => "$" + (value / 1e6).toFixed(4);
   $("budget-state").textContent = allowance.live_available
     ? "Reserved today " + micros(allowance.daily.reserved_micros) + " of " + micros(allowance.daily.limit_micros)
       + " · session " + allowance.session.runs + " of " + allowance.session.limit + " runs"
-    : availability[allowance.reason] || "Live AI is unavailable";
+    : "";
+  $("budget-state").hidden = !allowance.live_available;
   controls();
 }
 
@@ -83,15 +84,19 @@ function controls() {
   $("show-recorded").hidden = !live;
 }
 
+function runTitle(run) {
+  return state.titles[run.run_id] || title(run.dag_id);
+}
+
 function paintRuns() {
   const filter = $("filter-runs").value.toLowerCase();
-  const rows = state.runs.filter(run => (run.dag_id + " " + run.run_id).includes(filter));
+  const rows = state.runs.filter(run => (runTitle(run) + " " + run.dag_id + " " + run.run_id).toLowerCase().includes(filter));
   $("run-count").textContent = state.runs.length;
   $("incident-list").replaceChildren(...rows.map(run => {
     const button = node("button", null, "run-button");
     button.type = "button";
     button.setAttribute("aria-current", String(run.run_id === state.selected?.run_id));
-    button.append(node("strong", title(run.dag_id)), node("small", run.run_id));
+    button.append(node("strong", runTitle(run)), node("small", run.dag_id + " · " + run.run_id));
     button.onclick = () => choose(run, true);
     return button;
   }));
@@ -109,6 +114,7 @@ function paintEvidence(result) {
     task.task_id + (task.downstream_task_ids.length ? " → " + task.downstream_task_ids.join(", ") : ""),
   ).join(" · ");
   $("task-log").textContent = result.log.message;
+  $("what-failed").textContent = result.log.task_id + " failed on attempt " + result.log.try_number + ". " + result.log.message;
   measurements($("source-measurements"), result.source.observations);
   measurements($("history-measurements"), result.history.reference.measurements);
 }
@@ -179,15 +185,98 @@ function retryDescription(proposal) {
   return "Clear and retry one failed task: " + proposal.task_id + " · expected attempt " + proposal.expected_state.try_number;
 }
 
+const policyNotes = {
+  fix_then_rerun: "Under the recovery policy, this retry is only accepted after the fix is confirmed.",
+  escalate: "Under the recovery policy, this retry would be refused.",
+  do_not_rerun: "Under the recovery policy, this retry would be refused.",
+};
+
+async function copyText(text, button) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (_) {
+    const area = node("textarea", text);
+    document.body.append(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+  }
+  button.textContent = "Copied";
+  setTimeout(() => { button.textContent = "Copy escalation note"; }, 2000);
+}
+
+function paintNextStep(result, record) {
+  const advice = record?.recovery || result?.recovery;
+  const target = $("next-step-content");
+  const badge = $("next-step-class");
+  target.replaceChildren();
+  badge.className = "pill " + (advice ? "policy-" + advice.policy : "subtle");
+  if (!advice) {
+    badge.textContent = "Awaiting diagnosis";
+    target.append(node("p", result ? "No recommended step for this run." : "The recommended next step will appear with the diagnosis.", "muted"));
+    return;
+  }
+  badge.textContent = advice.label;
+  target.append(node("h3", advice.label), node("p", advice.reason), node("p", advice.next_step, "muted"));
+  target.append(node("h4", "Checklist"));
+  const list = node("ol", null, "checklist");
+  advice.checklist.forEach(step => list.append(node("li", step)));
+  target.append(list);
+  const live = result?.mode !== "recorded";
+  const pending = live && record?.outcome === "pending";
+  if (advice.policy === "do_not_rerun") {
+    target.append(node("p", "Do not rerun this task until the data is cleaned up. A rerun would load it a second time.", "warning"));
+  }
+  if (advice.escalation_note) {
+    target.append(node("h4", "Escalation note"));
+    const note = node("pre", advice.escalation_note, "escalation-note");
+    const copy = node("button", "Copy escalation note", "secondary");
+    copy.onclick = () => copyText(advice.escalation_note, copy);
+    target.append(note, copy);
+  }
+  if (!live) {
+    target.append(node("p", "This is a recorded replay, so recovery actions are read-only here.", "muted read-only-note"));
+    return;
+  }
+  const actions = node("div", null, "action-buttons");
+  if (pending && advice.retry_allowed) {
+    let fixed = null;
+    const approve = node("button", advice.needs_fix_confirmation ? "Approve rerun" : "Approve retry", "primary");
+    if (advice.needs_fix_confirmation) {
+      const label = node("label", null, "confirm-fix");
+      fixed = node("input");
+      fixed.type = "checkbox";
+      label.append(fixed, node("span", "I've applied the fix"));
+      target.append(label);
+      approve.disabled = true;
+      fixed.onchange = () => { approve.disabled = !fixed.checked; };
+    }
+    approve.onclick = () => decide(result, "approve", fixed ? {fix_applied: true} : {});
+    actions.append(approve);
+  }
+  if (pending) {
+    const reject = node("button", advice.retry_allowed ? "Reject" : "Dismiss proposal", "destructive");
+    reject.onclick = () => decide(result, "reject");
+    actions.append(reject);
+  }
+  if (actions.children.length) target.append(actions);
+  else if (!result?.proposal_id) target.append(node("p", "No retry proposal was created for this investigation.", "muted"));
+}
+
 function paintRecovery(result, record) {
   const target = $("recovery-content");
   target.replaceChildren();
+  paintNextStep(result, record);
   if (result?.mode === "recorded") {
     $("recovery-state").textContent = "Read-only";
     target.append(node("p", result.proposal_only
       ? "This recorded investigation proposed a single-task retry. The replay does not create a recovery request."
       : "No actionable proposal is attached to this recorded investigation."));
-    if (result.proposal_only) target.append(node("p", retryDescription(result.proposal_only)));
+    if (result.proposal_only) {
+      target.append(node("p", retryDescription(result.proposal_only)));
+      const policyNote = policyNotes[result.recovery?.policy];
+      if (policyNote) target.append(node("p", policyNote, "muted"));
+    }
     return;
   }
   if (!result?.proposal_id || !record) {
@@ -198,15 +287,7 @@ function paintRecovery(result, record) {
   $("recovery-state").textContent = labels[record.outcome] || title(record.outcome);
   const proposal = record.proposal.payload;
   target.append(node("p", retryDescription(proposal)));
-  if (record.outcome === "pending") {
-    const actions = node("div", null, "action-buttons");
-    const approve = node("button", "Approve retry", "primary");
-    approve.onclick = () => decide(result, "approve");
-    const reject = node("button", "Reject", "destructive");
-    reject.onclick = () => decide(result, "reject");
-    actions.append(approve, reject);
-    target.append(actions);
-  } else if (["submitted", "unknown", "claimed"].includes(record.outcome)) {
+  if (["submitted", "unknown", "claimed"].includes(record.outcome)) {
     const check = node("button", "Check Airflow result", "secondary");
     check.onclick = () => decide(result, "reconcile");
     target.append(check);
@@ -225,11 +306,11 @@ function proposalPath(result) {
   return "/incidents/" + result.incident_id + "/proposals/" + result.proposal_id;
 }
 
-async function decide(result, verb) {
-  const buttons = [...$("recovery-content").querySelectorAll("button")];
+async function decide(result, verb, body) {
+  const buttons = [...$("recovery-content").querySelectorAll("button"), ...$("next-step-content").querySelectorAll("button")];
   buttons.forEach(button => button.disabled = true);
   try {
-    const record = await post(proposalPath(result) + "/" + verb);
+    const record = await post(proposalPath(result) + "/" + verb, body);
     if (state.result === result) paintRecovery(result, record);
   } catch (error) {
     if (state.result === result) {
@@ -239,7 +320,7 @@ async function decide(result, verb) {
           if (state.result === result) paintRecovery(result, record);
         } catch (_) {}
       }
-      showNotice("The recovery decision could not be applied. Check the audit before trying again.", true);
+      showNotice(error.reason || "The recovery decision could not be applied. Check the audit before trying again.", true);
     }
   } finally {
     buttons.forEach(button => button.disabled = false);
@@ -259,8 +340,9 @@ async function choose(run, scrollToIncident = false) {
   controls();
   paintRuns();
   $("incident-case").textContent = "Synthetic incident";
-  $("incident-title").textContent = run.dag_id;
-  $("incident-meta").textContent = run.run_id + " · ingest_batch";
+  $("incident-title").textContent = runTitle(run);
+  $("incident-meta").textContent = run.dag_id + " · " + run.run_id + " · ingest_batch";
+  $("what-failed").textContent = "Loading the task log…";
   $("task-log").textContent = "Loading selected task log…";
   $("task-graph").textContent = "Loading…";
   measurements($("source-measurements"));
@@ -282,6 +364,7 @@ async function choose(run, scrollToIncident = false) {
   } catch (_) {
     if (state.generation === generation) {
       $("task-log").textContent = "Task log unavailable.";
+      $("what-failed").textContent = "Task log unavailable.";
       $("task-graph").textContent = "Pipeline evidence could not be loaded.";
     }
   } finally {
@@ -375,6 +458,7 @@ async function boot() {
     }
     paintContext();
     state.runs = (await api("/failed-runs")).runs;
+    state.titles = await api("/demo/titles").catch(() => ({}));
     paintRuns();
     if (state.runs.length) await choose(state.runs[0]);
   } catch (_) {

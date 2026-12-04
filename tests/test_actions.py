@@ -27,7 +27,7 @@ def client():
     return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://pipeline-rescue.test")
 
 
-async def seed(api, *, chosen=None, changes=None, scope=None):
+async def seed(api, *, chosen=None, changes=None, scope=None, cause="api_throttling"):
     chosen = chosen or selection()
     if not api.cookies.get(SESSION_COOKIE):
         assert (await api.post("/sessions")).status_code == 204
@@ -44,6 +44,7 @@ async def seed(api, *, chosen=None, changes=None, scope=None):
             (incident, session, payload["dag_id"], payload["run_id"], Jsonb({
                 "adapter_mode": os.environ.get("PIPELINE_RESCUE_ADAPTER", "replay"),
                 "selected_task_id": chosen.task_id,
+                "result": {"root_cause": cause},
                 **(scope or {}),
             })),
         )
@@ -101,7 +102,7 @@ def test_diagnosis_creates_a_pending_proposal_that_requires_a_human_decision(act
     override_model(monkeypatch, ScriptedModel(
         function("get_task_logs", args),
         function("propose_action", {**args, "action": "clear_retry"}, "call_2"),
-        lambda messages: finding(refs(messages), recovery=True),
+        lambda messages: finding(refs(messages), root="api_throttling", recovery=True),
     ))
 
     async def verify():

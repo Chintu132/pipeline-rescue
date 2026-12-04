@@ -4,17 +4,15 @@
 
 1. **0:00–0:45.** Explain the problem. A failed batch takes evidence from several systems to diagnose. Start in the recorded v2 view so the audience can repeat the same workflow.
 2. **0:45–2:00.** Choose case 20. Show the staging-guard log, then point to 58 records in the source observation and 240 in the successful reference run. Open **View recorded diagnosis** and follow the MCP timeline and citations. Read the recorded provenance.
-3. **2:00–3:10.** Explain the recovery boundary. A recording is read-only. A fresh investigation can generate a pending proposal, and a person can approve or reject it. Compose simulates recovery. The local Airflow integration test exercised a real retry and observed it fail again.
+3. **2:00–3:10.** Explain the recovery boundary. A recording is read-only but still shows the recommended next step: retry, fix first, escalate or do not rerun. A fresh investigation can generate a pending proposal, and a person can approve or reject it. Compose simulates recovery. The local Airflow integration test exercised a real retry and observed it fail again.
 4. **3:10–4:20.** Show both v2 runs and the holdout. Mention the missing history citation in case 03, the overlapping checksum and corruption labels in case 19, and the empty extract miss in holdout case 96.
-5. **4:20–5:00.** Explain the two verification tiers. Local replay can detect a software change without paying a model. A changed model path needs fresh reviewed evidence. State that the app has only been verified locally.
+5. **4:20–5:00.** Explain the two verification tiers. Local replay can detect a software change without paying a model. A changed model path needs fresh reviewed evidence. The public demo is hosted on Google Cloud Run in recorded mode. See the [deployment guide](deployment.md).
 
 Without separately approved live-model use, discuss the approval flow using the local test evidence. The default recorded view does not create proposals.
 
 ## Screenshots
 
-The portable release package includes `pipeline-rescue-desktop.png` and `pipeline-rescue-mobile.png` beside the illustrated README. They were captured against the local Docker app, with v2 recorded replay active and no model key. The desktop capture shows the Case 20 multi-source diagnosis. The mobile capture shows the incident list and a Case 02 recording. To capture your own, set `PIPELINE_RESCUE_SCREENSHOTS` before the browser command below.
-
-The binary captures and illustrated README travel with the release package. The reviewed model-path gate treats new binary paths as unclassified. The Git checkout therefore keeps the release material in text and leaves image publication for separate approval.
+The README embeds screenshots from `docs/screenshots/`. They show the recorded view with the diagnosis and recommended next step, the evidence and timeline, and the evaluation section. To capture your own, run the app in recorded mode (see below) and use Playwright against the local URL.
 
 ## Native Python and local Airflow
 

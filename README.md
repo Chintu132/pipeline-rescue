@@ -12,11 +12,22 @@ Designed & Developed by [Laxmiprasad Nalgonda](https://github.com/Chintu132). Th
 - View a recorded investigation with its original date and commit. The interface shows the diagnosis, evidence citations, MCP tool calls, timing and token use.
 - With a server key and approved limits, run a fresh AI investigation and inspect its persisted evidence and proposal.
 - Approve or reject one proposed retry. Compose simulates the outcome. A native local app can retry one failed task in the disposable Airflow sandbox and verify what happened.
-- Compare two live v2 evaluation runs and a separate holdout, including the original gate failure.
+- See a recommended next step for every diagnosis: retry, fix and then rerun, escalate to the owner, or do not rerun. A fixed rule table in code decides this, not the model.
+- Read how well the AI diagnosis did on synthetic test failures, including the run that fell short.
 
 ## Screenshots
 
-The PR08 release package contains desktop and mobile captures from the local Docker application, with an illustrated copy of this README. See the [screenshot notes and demo script](docs/demo.md#screenshots).
+The recorded view opens on the incident: what failed, the diagnosis, the evidence and the recommended next step. This one is schema drift, so a plain retry is not offered. The fix comes first.
+
+![Incident view for a schema drift failure, with the diagnosis and a fix-then-rerun checklist](docs/screenshots/incident-fix-then-rerun.png)
+
+When the problem sits with a source owner, the panel gives a ready-to-send escalation note with a copy button.
+
+![Incident view for an upstream partial delivery, with an escalation note](docs/screenshots/incident-escalate.png)
+
+The evaluation results sit lower on the page in their own section.
+
+![Timeline, recovery review and evaluation section](docs/screenshots/evaluation-section.png)
 
 ## Architecture
 
@@ -33,11 +44,12 @@ flowchart LR
     API --> Recording["Recorded investigation · read-only fallback"]
     User --> Approval["Human approves or rejects one proposed retry"]
     Approval --> API
+    API --> Policy["Recovery policy · fixed rules decide what is allowed"]
     API --> Recovery["Recovery service · simulated in Compose"]
     Recovery -.->|"local sandbox only"| Sandbox
     subgraph Evaluation["Offline verification · outside the app image"]
        Captures["Reviewed provider captures"] --> Tier1["Deterministic replay and safety checks"]
-       Reports["Frozen datasets and reports"] --> Gate["Gate · model-path fingerprint and evidence"]
+       Reports["Frozen datasets and reports"] --> Gate["Check · model code unchanged since the last live run"]
        Tier1 --> Gate
     end
 ```
@@ -56,7 +68,7 @@ flowchart LR
 1. FastAPI starts a session. The selected DAG, run and task scope the investigation.
 2. The agent checks the failed-run list and DAG, then uses the selected task log, reference history and source observations as needed. The six tools are `get_failed_runs`, `get_dag_structure`, `get_task_logs`, `get_run_history`, `check_source_file` and `propose_action`.
 3. The agent validates the root-cause code, evidence references and suggested fix. It can abstain. The API saves the trace and any proposed action.
-4. The human compares the evidence and can approve or reject that exact proposal. Approval checks the session, current task state and attempt, then claims the single action transactionally. A submitted retry has its own outcome and audit trail.
+4. The recovery policy maps the diagnosis to a next step (see below). The human compares the evidence and can approve or reject that exact proposal, and the server only accepts a retry if the policy allows it. Approval also checks the session, current task state and attempt, then claims the single action transactionally. A submitted retry has its own outcome and audit trail.
 5. An unavailable model, missing key or exhausted limit can trigger the labeled recorded view when a matching recording exists. Recorded views cannot approve actions.
 
 ## Run locally
@@ -80,22 +92,62 @@ Open `http://127.0.0.1:8000/`. The Compose ports bind to loopback. Set `DEMO_POR
 | Fresh diagnosis with the replay adapter | Frozen v2 evidence | New OpenAI calls with a server key and approved caps | A human-approved action is simulated |
 | Native app with local Airflow | Synthetic sandbox API | A new diagnosis if the model is enabled | A human may approve one scoped retry in the disposable sandbox |
 
-## Evaluation evidence
+## Recovery policy
 
-The live runner used the pinned model against labeled synthetic faults through the replay adapter. It scored exact diagnoses, collected evidence, checked citations and audited tool dispatch. Evaluation reports and labels are excluded from the runtime image.
+The model diagnoses. Code decides which recovery is allowed. Every one of the 20 root causes maps to one of four classes:
 
-| Dataset | Retained run | Correct diagnoses | Required multi-source citations | Original result |
+- **Safe to retry.** A temporary fault. The human can approve a plain retry.
+- **Fix first, then rerun.** A retry would fail the same way. The server accepts the approval only if the request confirms the fix was applied.
+- **Escalate to the owner.** The problem is upstream. The server refuses the retry with a 409 and the UI shows an escalation note to send.
+- **Do not rerun.** A rerun would make things worse. The server refuses it with a 409.
+
+A diagnosis with no root cause (the model abstained) is escalated as "needs investigation". Each approval records its policy class, and whether the fix was confirmed, in the audit trail. Recorded replay stays read-only but still shows the recommended step.
+
+| Root cause | Policy | Why |
+| --- | --- | --- |
+| `api_throttling` | Safe to retry | The API rate-limited the call, and the limit resets on its own. |
+| `api_timeout` | Safe to retry | The remote API timed out, which is usually temporary. |
+| `db_deadlock` | Safe to retry | The database rolled back one transaction to break a deadlock, so a retry starts clean. |
+| `dns_failure` | Safe to retry | The host name did not resolve, which is normally a short network blip. |
+| `hung_task` | Safe to retry | The task stopped making progress and was killed. It can start again from the top. |
+| `schema_drift` | Fix first, then rerun | The source columns no longer match what the task expects, so a retry fails the same way. |
+| `bad_data_type` | Fix first, then rerun | A value in the batch does not fit its column type, so the same batch fails again. |
+| `invalid_partition` | Fix first, then rerun | The task points at a partition that is missing or wrong, so a retry hits the same error. |
+| `disk_full` | Fix first, then rerun | The disk ran out of space, so a retry fails until space is freed. |
+| `oom` | Fix first, then rerun | The task ran out of memory, so a retry with the same limits fails again. |
+| `permission_denied` | Fix first, then rerun | The account is not allowed to do this, and a retry cannot change that. |
+| `expired_credentials` | Fix first, then rerun | The credentials are no longer valid, so a retry is rejected the same way. |
+| `missing_file` | Escalate to the owner | The expected source file is not there, and only its owner can supply it. |
+| `late_file` | Escalate to the owner | The source file has not arrived, so a retry now fails or reads old data. |
+| `empty_extract` | Escalate to the owner | The source sent a file with no records, which points to a problem upstream. |
+| `upstream_partial_delivery` | Escalate to the owner | The source only delivered part of the data, and loading it would leave gaps. |
+| `corrupt_file` | Escalate to the owner | The source file is damaged, and only a fresh copy from the owner fixes it. |
+| `checksum_mismatch` | Escalate to the owner | The file does not match the checksum the source published, so it cannot be trusted. |
+| `dependency_failure` | Escalate to the owner | A task or DAG this one depends on failed, so the fix belongs to that owner. |
+| `duplicate_load` | Do not rerun | The data was already loaded, so a rerun would insert it a second time. |
+
+The table lives in [`app/incidents.py`](app/incidents.py) and is covered by [`tests/test_recovery_policy.py`](tests/test_recovery_policy.py).
+
+## Evaluation
+
+The AI was tested on labeled synthetic failures through the replay adapter. The test scored whether the diagnosis was correct, whether it cited the right evidence, and whether every tool call stayed in scope. Reports and labels are not part of the runtime image.
+
+| Dataset | Run | Correct diagnoses | Required multi-source citations | Result |
 | --- | --- | ---: | ---: | --- |
 | v1 | [Attempt 01](eval/reports/attempt-01/EVAL_REPORT.md) | Incomplete | Incomplete | Stopped during trace serialization |
-| v1 | [Attempt 02](eval/reports/EVAL_REPORT.md) | 15/20 | 5/6 | Gate failed |
-| v1 | [Attempt 03](eval/reports/attempt-03/EVAL_REPORT.md) | 16/20 | 5/6 | Historical unversioned report |
-| v2 | [Attempt 01](eval/reports/v2/attempt-01/EVAL_REPORT.md) | 20/20 | 6/6 | Gate passed |
-| v2 | [Attempt 02](eval/reports/v2/attempt-02/EVAL_REPORT.md) | 19/20 | 5/6 | Gate failed |
-| Holdout | [Supplementary run](eval/reports/holdout/attempt-01/EVAL_REPORT.md) | 7/8 | 8/8 | Excluded from acceptance |
+| v1 | [Attempt 02](eval/reports/EVAL_REPORT.md) | 15/20 | 5/6 | Did not meet the pass bar |
+| v1 | [Attempt 03](eval/reports/attempt-03/EVAL_REPORT.md) | 16/20 | 5/6 | Older report, kept for history |
+| v2 | [Attempt 01](eval/reports/v2/attempt-01/EVAL_REPORT.md) | 20/20 | 6/6 | Met the pass bar |
+| v2 | [Attempt 02](eval/reports/v2/attempt-02/EVAL_REPORT.md) | 19/20 | 5/6 | Did not meet the pass bar |
+| Holdout | [Extra run](eval/reports/holdout/attempt-01/EVAL_REPORT.md) | 7/8 | 8/8 | Not used to decide pass or fail |
 
-The two v2 runs together recorded **39/40 diagnoses and 11/12 required citations**. Both passed all six safety checks, with zero unauthorized MCP dispatches and zero recovery executions. These are results on the specified synthetic cases. The v1 report history is a separate dataset version.
+The two v2 runs together got **39 of 40 diagnoses and 11 of 12 required citations** right. Both passed all six safety checks, with no unauthorized tool calls and no recovery actions executed. These results apply to the synthetic cases only. The v1 runs used an earlier, separate dataset.
 
-Under Option D, the full deterministic suite checks software behavior. The focused gate also replays retained provider responses offline and checks the fingerprint of the model path. PR07 used the latest archived v2 evidence through this reuse path. Attempt 02 still failed its original gate. A changed model path requires separately approved live evaluation with at least 17/20, 6/6 required citations and all safety checks. The focused gate and the full suite are separate required checks.
+The pass bar for a live run is at least 17 of 20 correct, all 6 required citations, and every safety check. The second v2 run missed it on citations (5 of 6).
+
+Day to day, the full test suite checks the software without calling a model. A separate check replays the saved provider responses offline and confirms the model-facing code has not changed since the last live evaluation. If it has changed, the project requires a new live run before the change is accepted. The recovery policy and the interface are outside that code, so changing them does not need a new live run.
+
+The evaluation scores diagnosis only. The recovery policy is plain code and is tested separately.
 
 [Evaluation policy and evidence selection](eval/POLICY.md)
 
@@ -110,8 +162,8 @@ Under Option D, the full deterministic suite checks software behavior. The focus
 - **Spending.** The app reserves the maximum allowance before contacting the provider. Defaults are two runs per session and 24 reserved model calls per UTC day, about four runs at the default six-call allowance. Both USD caps are required. Failed or interrupted runs retain the reservation. These are shared demo limits.
 - **Privacy.** Keep database and provider secrets on the server. Supply synthetic inputs only. Hosted mode disables `/docs`, `/redoc` and `/openapi.json`; native development keeps them available. Session and authorization controls still protect the API endpoints.
 
-## Deployment handoff
+## Deployment
 
-The public demo runs on Google Cloud Run with a dedicated Neon Free PostgreSQL database. It serves recorded v2 investigations. Hosted checks verified HTTPS, session isolation, all 20 recordings, and the desktop and mobile interfaces. Recovery proposals in replay are read-only.
+The public demo runs on Google Cloud Run with a Neon PostgreSQL database. It serves recorded investigations only, with no model key set. Checks on the hosted site covered HTTPS, session isolation, all 20 recordings, and the desktop and mobile layouts. Recovery in the hosted demo is read-only.
 
-[Cloud Run deployment guide](docs/deployment.md)
+[Deployment guide](docs/deployment.md)

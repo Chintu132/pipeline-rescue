@@ -90,7 +90,7 @@ def test_recorded_mode_is_provenanced_and_cannot_create_recovery(demo_database):
             data = record.json()
             assert data["mode"] == "recorded"
             assert data["provenance"]["label"] == "Recorded evaluation trace — 2026-12-03 — commit bb58c26 — dataset v2"
-            assert set(data) == {"mode", "provenance", "selection", "diagnosis", "steps", "proposal_only"}
+            assert set(data) == {"mode", "provenance", "selection", "diagnosis", "steps", "proposal_only", "recovery"}
             assert (await browser.get("/demo/recorded", params={**selection, "task_id": "wrong"})).status_code == 404
             fabricated = "/incidents/" + str(uuid4()) + "/proposals/" + str(uuid4()) + "/approve"
             assert (await browser.post(fabricated)).status_code == 404
@@ -118,9 +118,16 @@ def test_live_default_approval_rejection_and_caps_over_api(fake_provider):
             assert (await outsider.get(base)).status_code == 404
             assert (await outsider.post(proposal + "/approve")).status_code == 404
             assert (await owner.get(proposal)).json()["outcome"] == "pending"
-            approved = (await owner.post(proposal + "/approve")).json()
+            # The fake provider diagnoses schema drift, so a plain retry needs the fix confirmed first.
+            assert incident["recovery"]["policy"] == "fix_then_rerun"
+            refused = await owner.post(proposal + "/approve")
+            assert refused.status_code == 409 and refused.json()["detail"]["code"] == "fix_confirmation_required"
+            assert (await owner.get(proposal)).json()["outcome"] == "pending"
+            approved = (await owner.post(proposal + "/approve", json={"fix_applied": True})).json()
             assert approved["outcome"] == "simulated"
             assert approved["audit"][0]["event_type"] == "approved"
+            assert approved["audit"][0]["details"]["policy"] == "fix_then_rerun"
+            assert approved["audit"][0]["details"]["fix_confirmed"] is True
             steps = (await owner.get(base + "/steps")).json()
             assert steps[-1]["input_tokens"] == 250
             second = (await owner.post("/incidents", json=first)).json()

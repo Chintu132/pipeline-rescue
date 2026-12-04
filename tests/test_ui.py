@@ -57,21 +57,25 @@ def test_browser_recorded_selection_evidence_timeline_and_recovery_isolation(bro
     page.goto(external or http_server)
     expect(page.get_by_role("heading", name="Pipeline investigation")).to_be_visible()
     expect(page.get_by_text("Replay mode", exact=True)).to_be_visible()
-    expect(page.get_by_text("Controlled acceptance · Dataset v2")).to_be_visible()
+    expect(page.get_by_role("heading", name="Recommended next step")).to_be_visible(timeout=30_000)
+    expect(page.get_by_role("heading", name="Orders ingest · 15 Jan", exact=True)).to_be_visible()
+    first_screen = page.get_by_role("heading", name="Root cause analysis").bounding_box()["y"]
+    assert first_screen < 1050
+    # The evaluation numbers live in their own section, in plain wording, including the failed run.
+    evaluation = page.get_by_role("region", name="Evaluation")
     for text in (
-        "20/20 · 100%", "19/20 · 95%",
-        "Run 1 · Citations 6/6 · Original gate passed", "Run 2 · Citations 5/6 · Original gate failed",
-        "7/8 · 87.5%", "Required citations 8/8 · All safety checks passed",
-        "Not used for acceptance · 1 miss: empty extract diagnosed as partial delivery",
-        "Both runs passed all six safety checks, with zero unauthorized MCP calls and zero recovery executions.",
+        "20 of 20 diagnoses correct (100%)", "6 of 6 required citations · met the original pass bar",
+        "19 of 20 diagnoses correct (95%)", "5 of 6 required citations · missed the original pass bar",
+        "7 of 8 diagnoses correct (87.5%)", "8 of 8 required citations · all safety checks passed",
     ):
-        expect(page.get_by_text(text, exact=True)).to_be_visible()
-    expect(page.get_by_text("These are historical live runs on synthetic scenarios.", exact=False)).to_be_visible()
+        expect(evaluation.get_by_text(text, exact=True)).to_be_visible()
+    expect(evaluation).to_contain_text("historical live runs")
+    expect(page.get_by_text("Controlled acceptance")).to_have_count(0)
     page.get_by_role("searchbox", name="Find a failed run").fill("rescue_case_20")
     with page.expect_response(
         lambda response: "/demo/details?dag_id=rescue_case_20&" in response.url, timeout=25_000,
     ) as details:
-        page.get_by_role("button", name="Rescue case 20", exact=False).click()
+        page.get_by_role("button", name="rescue_case_20", exact=False).click()
     assert details.value.status == 200, details.value.text()
     expect(page.get_by_text("Recorded evaluation trace", exact=True)).to_be_visible(timeout=30_000)
     expect(page.get_by_text("Recorded evaluation trace — 2026-12-03 — commit bb58c26 — dataset v2")).to_be_visible()
@@ -80,6 +84,11 @@ def test_browser_recorded_selection_evidence_timeline_and_recovery_isolation(bro
     expect(page.get_by_role("heading", name="Investigation timeline")).to_be_visible()
     expect(page.get_by_text("Read-only", exact=True)).to_be_visible()
     assert page.get_by_role("button", name="Approve retry").count() == 0
+    # Case 20 is an upstream delivery problem, so the panel shows an escalation note and not a retry.
+    panel = page.locator("#next-step-content")
+    expect(panel.get_by_role("heading", name="Escalate to the owner")).to_be_visible()
+    expect(panel.locator(".escalation-note")).to_contain_text("rescue_case_20")
+    expect(panel.get_by_role("button", name="Copy escalation note")).to_be_visible()
     assert page.evaluate("document.cookie").find("pipeline_rescue_session") == -1
     assert page.evaluate("document.documentElement.scrollWidth") == 1440
     mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
@@ -95,8 +104,8 @@ def test_browser_recorded_selection_evidence_timeline_and_recovery_isolation(bro
                 && rect.left >= 0 && rect.right <= window.innerWidth;
         }).length;
     }""") >= 3
-    run_list.get_by_role("button", name="Rescue case 02").click()
-    heading = mobile.get_by_role("heading", name="rescue_case_02", exact=True)
+    run_list.get_by_role("button", name="rescue_case_02").click()
+    heading = mobile.get_by_role("heading", name="Orders ingest · 15 Jan", exact=True)
     expect(heading).to_be_in_viewport()
     expect(mobile.get_by_text("Recorded evaluation trace", exact=True)).to_be_visible(timeout=30_000)
     assert mobile.evaluate("document.documentElement.scrollWidth") == 390
@@ -116,7 +125,7 @@ def test_browser_recorded_selection_evidence_timeline_and_recovery_isolation(bro
         search.fill("")
         search.blur()
         page.mouse.move(300, 80)
-        page.get_by_role("button", name="Rescue case 20").scroll_into_view_if_needed()
+        page.get_by_role("button", name="rescue_case_20").scroll_into_view_if_needed()
         page.screenshot(path=root / "pipeline-rescue-desktop.png", full_page=True, animations="disabled")
         mobile.evaluate("window.scrollTo(0, 0)")
         mobile.screenshot(path=root / "pipeline-rescue-mobile.png", full_page=True, animations="disabled")
@@ -158,6 +167,12 @@ def test_recorded_diagnosis_button_opens_the_saved_investigation(browser, http_s
     expect(page.get_by_text("Read-only", exact=True)).to_be_visible()
     expect(page.locator("#recovery-content")).to_contain_text(
         "Clear and retry one failed task: ingest_batch · expected attempt 1")
+    # Schema drift needs a fix before a rerun, and the recorded view still shows that step.
+    panel = page.locator("#next-step-content")
+    expect(panel.get_by_role("heading", name="Fix first, then rerun")).to_be_visible()
+    expect(panel).to_contain_text("Compare the source columns with the expected columns.")
+    expect(panel).to_contain_text("recovery actions are read-only")
+    assert page.get_by_role("button", name="Approve rerun").count() == 0
     assert page.get_by_role("button", name="Approve retry").count() == 0
     assert sum("/demo/recorded?" in url for url in requests) == 1
 
@@ -165,7 +180,7 @@ def test_recorded_diagnosis_button_opens_the_saved_investigation(browser, http_s
     page.route("**/demo/details?dag_id=rescue_case_03&**", lambda route: held_details.append(route))
     try:
         with page.expect_request(lambda request: "/demo/details?dag_id=rescue_case_03&" in request.url):
-            page.get_by_role("button", name="Rescue case 03", exact=False).click()
+            page.get_by_role("button", name="rescue_case_03", exact=False).click()
         expect(page.get_by_role("heading", name="Missing file", exact=True)).to_be_visible(timeout=30_000)
         assert held_details
         button.click()
@@ -196,7 +211,11 @@ def test_browser_mocked_live_diagnosis_and_human_decisions(browser, http_server,
     assert incident.value.status == 201, incident.value.text()
     expect(page.get_by_text("Live AI diagnosis", exact=True)).to_be_visible(timeout=15_000)
     expect(page.get_by_text("250 input / 50 output tokens")).to_be_visible()
-    page.get_by_role("button", name="Approve retry").click()
+    # The fake provider diagnoses schema drift, so the rerun stays locked until the fix is confirmed.
+    approve = page.get_by_role("button", name="Approve rerun")
+    expect(approve).to_be_disabled()
+    page.get_by_label("I've applied the fix").check()
+    approve.click()
     expect(page.get_by_text("Simulated retry", exact=True)).to_be_visible()
     page.get_by_role("button", name="Run live diagnosis").click()
     page.get_by_role("button", name="Reject", exact=True).click()

@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
@@ -13,7 +14,8 @@ from fastapi.responses import HTMLResponse
 
 from app.agent import Limits
 from app.demo_limits import demo_allowance
-from app.incidents import adapter_mode, investigation_limits, require_session
+from adapters.replay import AdapterError, ReplayAdapter
+from app.incidents import adapter_mode, investigation_limits, recovery_advice, require_session
 from app.mcp_client import ToolCallError, call_tool, connect_tools
 from app.tool_contracts import TaskRequest
 from scenarios.selection import select_dataset
@@ -73,11 +75,42 @@ async def details(selection: Selection, session: Session):
     return {"log": log, "graph": graph, "history": history, "source": source}
 
 
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def incident_title(dag_id, object_key=None, task_id="ingest_batch"):
+    """A readable title such as "Orders ingest · 15 Jan". It never names the root cause."""
+    parts = (object_key or "").split("/")
+    if len(parts) >= 2 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", parts[1]) and 1 <= int(parts[1][5:7]) <= 12:
+        return f"{parts[0].title()} {task_id.split('_')[0]} · {int(parts[1][8:])} {MONTHS[int(parts[1][5:7]) - 1]}"
+    return dag_id.replace("_", " ").capitalize()
+
+
+@router.get("/demo/titles")
+def titles(session: Session):
+    """Readable titles by run id, taken from the source file path and date."""
+    try:
+        cases = ReplayAdapter().cases if adapter_mode() == "replay" else {}
+    except AdapterError:
+        cases = {}
+    return {
+        case.failed_run.run_id: incident_title(dag_id, getattr(case.source_snapshot, "object_key", None))
+        for dag_id, case in cases.items()
+    }
+
+
 @router.get("/demo/recorded")
 def recorded(selection: Selection, session: Session):
     bundle = recordings()
     if select_dataset() == "v2":
         match = bundle["recordings"].get(selection.run_id)
         if match and match["selection"] == selection.model_dump():
-            return {**match, "mode": "recorded", "provenance": bundle["provenance"]}
+            diagnosis = match["diagnosis"]
+            advice = recovery_advice(
+                diagnosis["root_cause"] if diagnosis else None,
+                dag_id=selection.dag_id, run_id=selection.run_id, task_id=selection.task_id,
+                explanation=diagnosis["explanation"] if diagnosis else None,
+                evidence_tools=[item["tool_name"] for item in diagnosis["evidence"]] if diagnosis else [],
+            )
+            return {**match, "mode": "recorded", "provenance": bundle["provenance"], "recovery": advice.model_dump()}
     raise HTTPException(404, {"code": "recording_unavailable"})

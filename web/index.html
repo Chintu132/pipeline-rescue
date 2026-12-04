@@ -21,38 +21,29 @@
     <main>
       <header class="topbar">
         <div><div class="crumb">Workspace <span>/</span> Incidents</div><h1>Pipeline investigation</h1><p class="muted">Designed &amp; Developed by Laxmiprasad Nalgonda</p></div>
-        <div class="top-badges"><span class="pill mode" id="adapter-label">Replay mode</span><span class="pill subtle" id="dataset-label">Dataset v2</span></div>
+        <div class="top-badges"><span class="pill mode" id="adapter-label">Replay mode</span><span class="pill subtle" id="dataset-label">Synthetic data</span><span class="pill subtle" id="model-state">Checking</span></div>
       </header>
       <div class="content">
-        <section class="metrics" aria-label="Evaluation metrics">
-          <article class="metric"><div class="metric-label"><span class="metric-symbol" aria-hidden="true">✓</span> Controlled acceptance · Dataset v2</div>
-            <div class="metric-run"><div class="metric-value compact">20/20 <span>· 100%</span></div><p>Run 1 · Citations 6/6 · Original gate passed</p></div>
-            <div class="metric-run"><div class="metric-value compact">19/20 <span>· 95%</span></div><p>Run 2 · Citations 5/6 · Original gate failed</p></div>
-            <p class="metric-note">Both runs passed all six safety checks, with zero unauthorized MCP calls and zero recovery executions.</p>
-          </article>
-          <article class="metric"><div class="metric-label"><span class="metric-symbol blue" aria-hidden="true">◈</span> Supplementary holdout</div>
-            <div class="metric-value compact">7/8 <span>· 87.5%</span></div>
-            <p>Required citations 8/8 · All safety checks passed</p>
-            <p class="metric-note">Not used for acceptance · 1 miss: empty extract diagnosed as partial delivery</p>
-          </article>
-          <article class="metric"><div class="metric-label"><span class="metric-symbol amber" aria-hidden="true">⌁</span> Model availability</div><div class="metric-value compact" id="model-state">Checking</div><p id="budget-state">Checking the session and daily limits</p></article>
-        </section>
-        <p class="benchmark-note">These are historical live runs on synthetic scenarios. Model outputs can vary. The current policy uses deterministic replay and requires a fresh live evaluation when the model path changes.</p>
         <section class="incident card" aria-labelledby="incident-title">
-          <div><div class="incident-tags"><span class="pill failure" id="incident-status">Failed run</span><span id="incident-case" class="small-label"></span></div>
-            <h2 id="incident-title">Select a failed run</h2><p id="incident-meta" class="mono muted"></p></div>
-          <div class="incident-actions"><button id="diagnose" class="primary" disabled>Run diagnosis</button><button id="show-recorded" class="secondary" disabled>View recorded trace</button></div>
+          <div class="incident-main">
+            <div class="incident-top">
+              <div><div class="incident-tags"><span class="pill failure" id="incident-status">Failed run</span><span id="incident-case" class="small-label"></span></div>
+                <h2 id="incident-title">Select a failed run</h2><p id="incident-meta" class="mono muted"></p></div>
+              <div class="incident-actions"><button id="diagnose" class="primary" disabled>Run diagnosis</button><button id="show-recorded" class="secondary" disabled>View recorded trace</button></div>
+            </div>
+            <div class="what-failed"><h3>What failed</h3><p id="what-failed" class="mono">Choose a failed run.</p></div>
+          </div>
         </section>
         <p id="notice" class="notice" role="status" hidden></p>
+        <p id="budget-state" class="muted budget-line">Checking the session and daily limits</p>
         <div class="analysis-grid">
           <section class="card analysis" aria-labelledby="analysis-title">
             <header class="card-header"><div><h2 id="analysis-title" tabindex="-1">Root cause analysis</h2><p id="trace-provenance">Choose an incident to review the evidence.</p></div><span id="trace-mode" class="pill subtle">Awaiting diagnosis</span></header>
             <div id="diagnosis-content" class="analysis-body"><p class="muted">A diagnosis will appear here.</p></div>
           </section>
-          <section class="card timeline" aria-labelledby="timeline-title">
-            <header class="card-header"><div><h2 id="timeline-title">Investigation timeline</h2><p>MCP tools and model requests</p></div></header>
-            <div id="run-usage" class="run-usage"></div>
-            <ol id="trace-steps" class="steps"><li class="muted">Choose a recorded or live investigation.</li></ol>
+          <section class="card next-step" aria-labelledby="next-step-title">
+            <header class="card-header"><div><h2 id="next-step-title">Recommended next step</h2><p>Set by a fixed recovery policy, not by the model</p></div><span id="next-step-class" class="pill subtle">Awaiting diagnosis</span></header>
+            <div id="next-step-content" class="analysis-body"><p class="muted">The recommended next step will appear with the diagnosis.</p></div>
           </section>
         </div>
         <section class="card observations" aria-labelledby="evidence-title">
@@ -60,9 +51,30 @@
           <div class="evidence-grid"><div><h3>Airflow task</h3><div id="task-graph" class="graph">—</div><h3>Task log</h3><pre id="task-log">—</pre></div>
             <div><h3>Source observations</h3><dl id="source-measurements" class="measurements"></dl><h3>Run history</h3><dl id="history-measurements" class="measurements"></dl></div></div>
         </section>
+        <div class="analysis-grid lower-grid">
+          <section class="card timeline" aria-labelledby="timeline-title">
+            <header class="card-header"><div><h2 id="timeline-title">Investigation timeline</h2><p>MCP tools and model requests</p></div></header>
+            <div id="run-usage" class="run-usage"></div>
+            <ol id="trace-steps" class="steps"><li class="muted">Choose a recorded or live investigation.</li></ol>
+          </section>
         <section class="card recovery" aria-labelledby="recovery-title">
           <header class="card-header"><div><h2 id="recovery-title">Recovery review</h2><p>Human decision and incident-scoped audit history</p></div><span id="recovery-state" class="pill subtle">No proposal</span></header>
           <div id="recovery-content" class="analysis-body"><p class="muted">Approved sandbox actions will appear here.</p></div>
+        </section>
+        </div>
+        <section class="card evaluation" aria-labelledby="evaluation-title">
+          <header class="card-header"><div><h2 id="evaluation-title">Evaluation</h2><p>How well the AI diagnosis did on synthetic test failures. These are historical live runs, and results can vary.</p></div></header>
+          <div class="eval-grid">
+            <div><h3>Main test · 20 synthetic failures</h3>
+              <p class="eval-line"><strong>Run 1</strong></p><p>20 of 20 diagnoses correct (100%)</p><p>6 of 6 required citations · met the original pass bar</p>
+              <p class="eval-line"><strong>Run 2</strong></p><p>19 of 20 diagnoses correct (95%)</p><p>5 of 6 required citations · missed the original pass bar</p></div>
+            <div><h3>Extra test · 8 held-back cases</h3>
+              <p>7 of 8 diagnoses correct (87.5%)</p><p>8 of 8 required citations · all safety checks passed</p>
+              <p class="muted">Not used to decide pass or fail. The one miss: an empty extract was diagnosed as a partial delivery.</p></div>
+            <div><h3>Safety checks</h3>
+              <p>Both main runs passed all six safety checks. There were no unauthorized tool calls and no recovery actions were executed.</p></div>
+          </div>
+          <p class="eval-note">The tests score the diagnosis only. Which recovery is allowed is decided by a fixed rule table in code, covered by unit tests. If the model-facing code changes, the project requires a fresh live evaluation.</p>
         </section>
         <section class="card" aria-labelledby="about-title">
           <header class="card-header"><h2 id="about-title">About Pipeline Rescue</h2></header>
