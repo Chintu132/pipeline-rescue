@@ -271,7 +271,8 @@ def test_changed_paths_and_process_exit(tmp_path):
     assert not relevant(["tests/test_agent.py", "tests/test_scenarios.py", "sql/003_demo_limits.sql", "web/assets/demo.css"])
     assert relevant(["eval/reports/helper.py"])
     assert not relevant(["README.md", "eval/reports/test/EVAL_REPORT.md"])
-    assert relevant(["STATUS.md"])  # removed documents are no longer approved paths
+    assert not relevant(["STATUS.md"])  # retired internal notes: deleting them is docs-only
+    assert relevant(["NOTES.md"])  # any other root file still needs review
     paths = tmp_path / "paths.txt"
     report = tmp_path / "local.json"
     for changed in ("README.md", "adapters/replay.py"):
