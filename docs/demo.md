@@ -74,4 +74,4 @@ python -m pytest -q tests/test_ui.py tests/test_hosted_mode.py tests/test_releas
 
 The four opt-in Airflow checks use a disposable local stack. With the seeded reference stack running and its sandbox login set, run `python -m pytest -q tests/test_airflow_live.py -m airflow_live` and set `PR03_LIVE=1` before `python -m pytest -q tests/test_mcp.py`. Use a fresh isolated Compose project and a different loopback port for the retry test, with its own Airflow login and `PR05_LIVE=1`, then run `python -m pytest -q tests/test_recovery_live.py -m airflow_live`. The retry test creates its own runs and checks the actual retry outcome.
 
-[Local verification record](../STATUS.md) · [Deployment verification](deployment.md#verification-and-release-decision)
+[Deployment verification](deployment.md#verification-and-release-decision)

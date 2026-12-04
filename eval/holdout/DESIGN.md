@@ -4,7 +4,7 @@ Phase B design amended following Claude's Phase A review. Keep this document and
 
 ## Eight unseen variations
 
-Use the measurement definitions and per-case domain sufficiency criterion in `review/CP2-intake-rubric.md`. Each tool alone leaves at least two plausible causes, and the pair narrows the candidates. The windows and object keys are neutral scheduled intake identifiers. The key suffixes have no diagnostic meaning.
+Each tool alone leaves at least two plausible causes, and the pair narrows the candidates. The windows and object keys are neutral scheduled intake identifiers. The key suffixes have no diagnostic meaning.
 
 | Cohort and variation | Intended evaluation label | Window UTC | Object key | Opened / records read at cutoff | Later commit minute / previous records |
 | --- | --- | --- | --- | --- | --- |

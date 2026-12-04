@@ -97,7 +97,7 @@ The two v2 runs together recorded **39/40 diagnoses and 11/12 required citations
 
 Under Option D, the full deterministic suite checks software behavior. The focused gate also replays retained provider responses offline and checks the fingerprint of the model path. PR07 used the latest archived v2 evidence through this reuse path. Attempt 02 still failed its original gate. A changed model path requires separately approved live evaluation with at least 17/20, 6/6 required citations and all safety checks. The focused gate and the full suite are separate required checks.
 
-[Evaluation policy and evidence selection](eval/POLICY.md) · [Verification commands and actual output](STATUS.md)
+[Evaluation policy and evidence selection](eval/POLICY.md)
 
 ## Limitations and safeguards
 
@@ -114,4 +114,4 @@ Under Option D, the full deterministic suite checks software behavior. The focus
 
 The public demo runs on Google Cloud Run with a dedicated Neon Free PostgreSQL database. It serves recorded v2 investigations. Hosted checks verified HTTPS, session isolation, all 20 recordings, and the desktop and mobile interfaces. Recovery proposals in replay are read-only.
 
-[Cloud Run deployment and test results](STATUS.md#cp3-cloud-run-publication-and-hosted-verification)
+[Cloud Run deployment guide](docs/deployment.md)

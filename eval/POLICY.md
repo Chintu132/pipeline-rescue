@@ -1,6 +1,6 @@
 # Pipeline Rescue evaluation policy
 
-The owner approved Option D after the independent review of v2 attempt 02. The approval and reasons are in `review/PR07-eval-attempt02-review.md`.
+This policy was adopted after the second v2 evaluation run, which missed one required citation.
 
 ## Tier 1 · Deterministic verification
 

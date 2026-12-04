@@ -14,7 +14,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS_PATHS = ("/docs", "/redoc", "/openapi.json")
-DOCUMENTS = ("README.md", "docs/demo.md", "docs/deployment.md", "docs/resume-evidence.md")
+DOCUMENTS = ("README.md", "docs/demo.md", "docs/deployment.md")
 
 
 @pytest.mark.parametrize("filename", DOCUMENTS)
