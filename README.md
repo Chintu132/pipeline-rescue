@@ -26,6 +26,12 @@ The page opens on the incident. A header names the failure (for example `ingest_
 
 The saved investigations are read-only but show the same recommended step. Below the evidence and timeline, a separate Evaluation section shows the test results.
 
+![Schema drift: fix first, then rerun](docs/screenshots/incident-fix-then-rerun.png)
+
+![Missing file: escalate to the owner with a ready-to-send note](docs/screenshots/incident-escalate.png)
+
+![Evaluation section](docs/screenshots/evaluation-section.png)
+
 ## Architecture
 
 ```mermaid
