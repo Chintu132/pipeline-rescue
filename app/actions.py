@@ -1,6 +1,7 @@
 """Human approval and audit for a single sandbox task retry."""
 
 import asyncio
+import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Annotated
@@ -9,7 +10,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
-from pydantic import ValidationError
+from pydantic import StringConstraints, ValidationError
 
 from adapters.airflow import AirflowRecovery
 from adapters.replay import AdapterError, RejectedRecovery, ReplayAdapter, ReplayRecovery, StaleRecovery, UnknownRecovery
@@ -21,24 +22,48 @@ from app.tool_contracts import ActionProposal, Contract
 router = APIRouter(prefix="/incidents/{incident_id}/proposals")
 Session = Annotated[UUID, Depends(require_session)]
 ACTIVE = {"claimed", "submitted", "unknown"}
+log = logging.getLogger("pipeline_rescue.actions")
+Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300, pattern=r"^[^\x00-\x1f\x7f]*$")]
 
 
 class ApprovalRequest(Contract):
-    """Optional body for approve. Set fix_applied once the fix is in place."""
+    """Optional body for approve.
+
+    fix_applied unlocks a rerun for fix_then_rerun causes. input_ready unlocks it for escalate causes.
+    Retry-class causes ignore both. fix_note is a short plain-text note kept in the audit trail.
+    """
     fix_applied: bool = False
+    input_ready: bool = False
+    fix_note: Note | None = None
 
 
 class PolicyRecord(RecoveryRecord):
     recovery: RecoveryAdvice | None = None
 
 
-def enforce_policy(advice, fix_applied):
-    """Refuse a retry the recovery policy does not allow."""
-    detail = {"policy": advice.policy, "reason": advice.reason}
+def enforce_policy(advice, request, incident, proposal):
+    """Refuse a retry the recovery policy does not allow. A refusal is logged and returned as a 409."""
+    code = None
     if not advice.retry_allowed:
-        raise HTTPException(409, {"code": "retry_not_allowed", **detail})
-    if advice.needs_fix_confirmation and not fix_applied:
-        raise HTTPException(409, {"code": "fix_confirmation_required", **detail})
+        code = "retry_not_allowed"
+    elif advice.needs_fix_confirmation and not request.fix_applied:
+        code = "fix_confirmation_required"
+    elif advice.needs_input_confirmation and not request.input_ready:
+        code = "input_confirmation_required"
+    if code:
+        log.warning(
+            "retry refused incident=%s proposal=%s policy=%s code=%s", incident, proposal, advice.policy, code,
+        )
+        raise HTTPException(409, {"code": code, "policy": advice.policy, "reason": advice.reason})
+
+
+def confirmation(advice, request):
+    """What the operator confirmed, for the audit trail. Retry-class causes record nothing."""
+    return {
+        "fix_confirmed": advice.needs_fix_confirmation and request.fix_applied,
+        "input_confirmed": advice.needs_input_confirmation and request.input_ready,
+        "fix_note": (request.fix_note or None) if advice.policy in {"fix_then_rerun", "escalate"} else None,
+    }
 
 
 def _payload(row):
@@ -62,7 +87,8 @@ def _find(cursor, session, incident, proposal_id, *, lock=False):
     row = cursor.execute(query + (" FOR UPDATE" if lock else ""), (session, incident, proposal_id)).fetchone()
     if row is None:
         raise HTTPException(404, "Proposal not found.")
-    row["advice"] = incident_advice(owned_incident(cursor, session, incident), row["task_id"])
+    row["incident"] = owned_incident(cursor, session, incident)
+    row["advice"] = incident_advice(row["incident"], row["task_id"])
     return row
 
 
@@ -136,13 +162,13 @@ def reject(incident_id: UUID, proposal_id: UUID, session: Session, _decision: Re
         return _view(row, _events(cursor, row))
 
 
-def _claim(session, incident, proposal_id, mode, fix_applied=False):
+def _claim(session, incident, proposal_id, mode, request):
     with connect() as database, database.cursor(row_factory=dict_row) as cursor:
         row = _find(cursor, session, incident, proposal_id, lock=True)
         if row["status"] != "pending":
             raise HTTPException(409, "The proposal already has a decision.")
         payload = _payload(row)
-        scope = owned_incident(cursor, session, incident)["diagnosis"]
+        scope = row["incident"]["diagnosis"]
         if not isinstance(scope, dict) or scope.get("adapter_mode") != mode:
             raise HTTPException(409, "This proposal belongs to a different or unknown recovery mode.")
         if scope.get("selected_task_id") != payload.task_id:
@@ -151,7 +177,7 @@ def _claim(session, incident, proposal_id, mode, fix_applied=False):
             ReplayAdapter().case_for(payload)
         except AdapterError:
             raise HTTPException(422, "The proposal is outside the approved sandbox.") from None
-        enforce_policy(row["advice"], fix_applied)
+        enforce_policy(row["advice"], request, incident, proposal_id)
         prefix = "airflow" if mode == "airflow" else f"replay:{session}"
         target = f"{prefix}:{payload.dag_id}:{payload.run_id}:{payload.task_id}:-1"
         key = f"{target}:{payload.expected_state.try_number}"
@@ -171,7 +197,7 @@ def _claim(session, incident, proposal_id, mode, fix_applied=False):
         _set_status(cursor, row, "approved")
         _record(cursor, row, "approved", {
             "code": "human_approved", "mode": mode, "policy": row["advice"].policy,
-            "fix_confirmed": row["advice"].needs_fix_confirmation and fix_applied,
+            **confirmation(row["advice"], request),
         })
         _record(cursor, row, "claimed", {
             "code": "execution_claimed", "mode": mode, "target": target,
@@ -207,8 +233,7 @@ async def recovery_connection(mode):
 @router.post("/{proposal_id}/approve", response_model=PolicyRecord)
 async def approve(incident_id: UUID, proposal_id: UUID, session: Session, decision: ApprovalRequest | None = None):
     mode = adapter_mode()
-    fix_applied = bool(decision and decision.fix_applied)
-    payload, claim = await asyncio.to_thread(_claim, session, incident_id, proposal_id, mode, fix_applied)
+    payload, claim = await asyncio.to_thread(_claim, session, incident_id, proposal_id, mode, decision or ApprovalRequest())
     details = {"mode": mode}
     stale = False
     try:

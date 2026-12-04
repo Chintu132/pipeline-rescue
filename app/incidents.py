@@ -36,7 +36,7 @@ CLASSES = {
     ),
     "escalate": (
         "Escalate to the owner",
-        "The problem is upstream of this pipeline. Send it to the source or data owner. Do not retry yet.",
+        "The problem is upstream of this pipeline. Send it to the source or data owner. Rerun only after they confirm the input or dependency is fixed.",
     ),
     "do_not_rerun": (
         "Do not rerun",
@@ -57,12 +57,15 @@ POLICY = {
         "Check that the host name resolves now.", "Retry the failed task.",
         "If it keeps failing, ask the network team.")),
     "hung_task": ("retry", "The task stopped making progress and was killed. It can start again from the top.", (
-        "Check that the worker is healthy.", "Retry the failed task.",
-        "If it hangs again, look for a stuck connection or lock.")),
+        "Check that the worker is healthy.", "Confirm the killed attempt left no partial output.",
+        "Retry the failed task.", "If it hangs again, look for a stuck connection or lock.")),
     "schema_drift": ("fix_then_rerun", "The source columns no longer match what the task expects, so a retry fails the same way.", (
+        "Confirm with the source owner whether the column change is intended.",
         "Compare the source columns with the expected columns.",
         "Update the column mapping or the destination schema.",
-        "Validate the change on a small sample.", "Rerun the failed task.")),
+        "Validate the change on a small sample.",
+        "Check downstream tables and backfill needs for loads before the failure.",
+        "Rerun the failed task.")),
     "bad_data_type": ("fix_then_rerun", "A value in the batch does not fit its column type, so the same batch fails again.", (
         "Find the rows or fields with the wrong type.",
         "Fix the data, or add a cast or a validation step.",
@@ -127,6 +130,7 @@ class RecoveryAdvice(Contract):
     checklist: list[str]
     retry_allowed: bool
     needs_fix_confirmation: bool
+    needs_input_confirmation: bool
     escalation_note: str | None
 
 
@@ -160,8 +164,9 @@ def recovery_advice(root_cause, *, dag_id, run_id, task_id, explanation=None, ev
     ) if policy == "escalate" else None
     return RecoveryAdvice(
         policy=policy, label=label, root_cause=cause, reason=reason, next_step=next_step,
-        checklist=list(checklist), retry_allowed=policy in {"retry", "fix_then_rerun"},
-        needs_fix_confirmation=policy == "fix_then_rerun", escalation_note=note,
+        checklist=list(checklist), retry_allowed=policy != "do_not_rerun" and cause is not None,
+        needs_fix_confirmation=policy == "fix_then_rerun",
+        needs_input_confirmation=policy == "escalate" and cause is not None, escalation_note=note,
     )
 
 

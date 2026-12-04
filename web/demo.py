@@ -75,26 +75,29 @@ async def details(selection: Selection, session: Session):
     return {"log": log, "graph": graph, "history": history, "source": source}
 
 
-MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+def incident_title(dag_id, log_message=None, task_id="ingest_batch"):
+    """A title from the failure an engineer sees in Airflow, such as "ingest_batch · UndefinedColumn · case 01".
 
-
-def incident_title(dag_id, object_key=None, task_id="ingest_batch"):
-    """A readable title such as "Orders ingest · 15 Jan". It never names the root cause."""
-    parts = (object_key or "").split("/")
-    if len(parts) >= 2 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", parts[1]) and 1 <= int(parts[1][5:7]) <= 12:
-        return f"{parts[0].title()} {task_id.split('_')[0]} · {int(parts[1][8:])} {MONTHS[int(parts[1][5:7]) - 1]}"
-    return dag_id.replace("_", " ").capitalize()
+    It uses the error class from the task log and the case number. It never names the root cause.
+    """
+    found = re.match(r"\s*([A-Za-z_][\w.]*)\s*:", log_message or "")
+    number = re.search(r"(\d+)$", dag_id)
+    parts = [task_id]
+    if found:
+        parts.append(found.group(1).rsplit(".", 1)[-1])
+    parts.append(f"case {number.group(1)}" if number else dag_id)
+    return " · ".join(parts)
 
 
 @router.get("/demo/titles")
 def titles(session: Session):
-    """Readable titles by run id, taken from the source file path and date."""
+    """Readable titles by run id, built from the task log."""
     try:
         cases = ReplayAdapter().cases if adapter_mode() == "replay" else {}
     except AdapterError:
         cases = {}
     return {
-        case.failed_run.run_id: incident_title(dag_id, getattr(case.source_snapshot, "object_key", None))
+        case.failed_run.run_id: incident_title(dag_id, case.task_log.message, case.task_log.task_id)
         for dag_id, case in cases.items()
     }
 

@@ -58,7 +58,7 @@ def test_browser_recorded_selection_evidence_timeline_and_recovery_isolation(bro
     expect(page.get_by_role("heading", name="Pipeline investigation")).to_be_visible()
     expect(page.get_by_text("Replay mode", exact=True)).to_be_visible()
     expect(page.get_by_role("heading", name="Recommended next step")).to_be_visible(timeout=30_000)
-    expect(page.get_by_role("heading", name="Orders ingest · 15 Jan", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name="ingest_batch · UndefinedColumn · case 01", exact=True)).to_be_visible()
     first_screen = page.get_by_role("heading", name="Root cause analysis").bounding_box()["y"]
     assert first_screen < 1050
     # The evaluation numbers live in their own section, in plain wording, including the failed run.
@@ -105,7 +105,7 @@ def test_browser_recorded_selection_evidence_timeline_and_recovery_isolation(bro
         }).length;
     }""") >= 3
     run_list.get_by_role("button", name="rescue_case_02").click()
-    heading = mobile.get_by_role("heading", name="Orders ingest · 15 Jan", exact=True)
+    heading = mobile.get_by_role("heading", name="ingest_batch · HTTPError · case 02", exact=True)
     expect(heading).to_be_in_viewport()
     expect(mobile.get_by_text("Recorded evaluation trace", exact=True)).to_be_visible(timeout=30_000)
     assert mobile.evaluate("document.documentElement.scrollWidth") == 390

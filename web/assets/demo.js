@@ -187,7 +187,7 @@ function retryDescription(proposal) {
 
 const policyNotes = {
   fix_then_rerun: "Under the recovery policy, this retry is only accepted after the fix is confirmed.",
-  escalate: "Under the recovery policy, this retry would be refused.",
+  escalate: "Under the recovery policy, this retry is only accepted after the upstream input is confirmed ready.",
   do_not_rerun: "Under the recovery policy, this retry would be refused.",
 };
 
@@ -240,18 +240,21 @@ function paintNextStep(result, record) {
   }
   const actions = node("div", null, "action-buttons");
   if (pending && advice.retry_allowed) {
-    let fixed = null;
-    const approve = node("button", advice.needs_fix_confirmation ? "Approve rerun" : "Approve retry", "primary");
-    if (advice.needs_fix_confirmation) {
+    // A fix-first or escalated incident needs the operator to confirm before the rerun unlocks.
+    const needsConfirm = advice.needs_fix_confirmation || advice.needs_input_confirmation;
+    const field = advice.needs_fix_confirmation ? "fix_applied" : "input_ready";
+    let box = null;
+    const approve = node("button", needsConfirm ? "Approve rerun" : "Approve retry", "primary");
+    if (needsConfirm) {
       const label = node("label", null, "confirm-fix");
-      fixed = node("input");
-      fixed.type = "checkbox";
-      label.append(fixed, node("span", "I've applied the fix"));
+      box = node("input");
+      box.type = "checkbox";
+      label.append(box, node("span", advice.needs_fix_confirmation ? "I've applied the fix" : "Upstream input is ready"));
       target.append(label);
       approve.disabled = true;
-      fixed.onchange = () => { approve.disabled = !fixed.checked; };
+      box.onchange = () => { approve.disabled = !box.checked; };
     }
-    approve.onclick = () => decide(result, "approve", fixed ? {fix_applied: true} : {});
+    approve.onclick = () => decide(result, "approve", box ? {[field]: true} : {});
     actions.append(approve);
   }
   if (pending) {

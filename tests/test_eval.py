@@ -270,7 +270,8 @@ def test_changed_paths_and_process_exit(tmp_path):
     assert relevant(["app/mcp_server.py"]) and relevant(["app/config.py"]) and relevant(["prompts/new.txt"])
     assert not relevant(["tests/test_agent.py", "tests/test_scenarios.py", "sql/003_demo_limits.sql", "web/assets/demo.css"])
     assert relevant(["eval/reports/helper.py"])
-    assert not relevant(["STATUS.md", "eval/reports/test/EVAL_REPORT.md"])
+    assert not relevant(["README.md", "eval/reports/test/EVAL_REPORT.md"])
+    assert relevant(["STATUS.md"])  # removed documents are no longer approved paths
     paths = tmp_path / "paths.txt"
     report = tmp_path / "local.json"
     for changed in ("README.md", "adapters/replay.py"):
@@ -435,18 +436,18 @@ def test_git_report_association_allows_records_only_and_rejects_reverted_code(tm
     git("add", ".")
     git("commit", "-qm", "Tested code")
     report, traces, tested = make_report()
-    Path("STATUS.md").write_text("Review status\n")
+    Path("README.md").write_text("Review status\n")
     Path("eval/reports").mkdir()
     Path("eval/reports/local.json").write_text("{}\n")
     git("add", ".")
     git("commit", "-qm", "Documentation and report")
     reviewed = git("rev-parse", "HEAD").decode().strip()
     assert check_report(report, traces, reviewed)["correct"] == 20
-    git("update-index", "--chmod=+x", "STATUS.md")
+    git("update-index", "--chmod=+x", "README.md")
     git("commit", "-qm", "Make a document executable")
     with pytest.raises(GateFailure, match="Stale revision"):
         check_report(report, traces, git("rev-parse", "HEAD").decode().strip())
-    git("update-index", "--chmod=-x", "STATUS.md")
+    git("update-index", "--chmod=-x", "README.md")
     git("commit", "-qm", "Restore non-executable mode")
     with pytest.raises(GateFailure, match="Stale revision"):
         check_report(report, traces, git("rev-parse", "HEAD").decode().strip())
@@ -489,7 +490,7 @@ def test_fingerprint_classifies_committed_changes_and_reuses_existing_evidence(t
     assert check_report(report, traces, tested)["correct"] == 20
 
     for path, content in (
-        ("DEPLOYMENT.md", b"# Recorded deployment guide\n"),
+        ("docs/deployment.md", b"# Recorded deployment guide\n"),
         ("web/assets/demo.css", b"body { color: navy; }\n"),
         ("sql/006_test_counter.sql", b"CREATE TABLE ui_only_counter (visits integer NOT NULL);\n"),
     ):

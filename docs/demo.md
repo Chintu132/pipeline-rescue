@@ -10,10 +10,6 @@
 
 Without separately approved live-model use, discuss the approval flow using the local test evidence. The default recorded view does not create proposals.
 
-## Screenshots
-
-The README embeds screenshots from `docs/screenshots/`. They show the recorded view with the diagnosis and recommended next step, the evidence and timeline, and the evaluation section. To capture your own, run the app in recorded mode (see below) and use Playwright against the local URL.
-
 ## Native Python and local Airflow
 
 Use Python 3.11 from a clean checkout. Install the development dependencies in an isolated environment. From the repository root in PowerShell:
