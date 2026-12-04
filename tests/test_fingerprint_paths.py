@@ -33,3 +33,29 @@ def test_removing_the_retired_internal_notes_needs_no_rerun():
     assert not relevant(retired)
     assert relevant(retired + ["app/model_client.py"])
     assert relevant(["NOTES.md"])  # other root files still need review
+
+
+def _fake_history(monkeypatch, changed_path):
+    # One merge commit "m" (parents "base" and "side") that changes one path.
+    import eval.fingerprint as fp
+
+    def fake_git(*args):
+        if args[0] == "rev-list":
+            return b"m base side\n"
+        if args[0] == "diff-tree":
+            assert args[-2:] == ("base", "m")  # compared with the first parent
+            return f":100644 100644 a b M\0{changed_path}\0".encode()
+        raise AssertionError(args)
+
+    monkeypatch.setattr(fp, "git", fake_git)
+    return fp
+
+
+def test_a_merge_commit_with_docs_only_changes_passes(monkeypatch):
+    fp = _fake_history(monkeypatch, "README.md")
+    assert fp.unclassified_change("base", "m") is None
+
+
+def test_a_merge_commit_that_brings_in_an_unreviewed_path_is_still_caught(monkeypatch):
+    fp = _fake_history(monkeypatch, "NOTES.md")
+    assert fp.unclassified_change("base", "m") == "NOTES.md"

@@ -77,9 +77,10 @@ def unclassified_change(tested, reviewed):
     parent = tested
     for row in chain:
         parts = row.split()
-        if len(parts) != 2:
+        if len(parts) < 2:
             return "nonlinear revision history"
-        commit, parent = parts
+        # A merge commit is compared with its first parent, which covers every change the merge brought in.
+        commit, parent = parts[0], parts[1]
         raw = git("diff-tree", "--no-commit-id", "--raw", "-z", "-r", "--no-renames", parent, commit)
         entries = raw.decode().rstrip("\0").split("\0") if raw else []
         for header, path in zip(entries[::2], entries[1::2], strict=True):
