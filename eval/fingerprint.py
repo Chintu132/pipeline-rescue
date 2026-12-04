@@ -31,6 +31,8 @@ def tier_one_path(path):
     return bool(
         path in APPLICATION_FILES or path in DOCUMENTS
         or re.fullmatch(r"(?:docs|review)/[a-zA-Z0-9_./-]+\.md", path)
+        # README screenshots only: flat PNG files in docs/screenshots, nothing else.
+        or re.fullmatch(r"docs/screenshots/[a-zA-Z0-9_-]+\.png", path)
         or re.fullmatch(r"eval/reports/[a-zA-Z0-9_./-]+\.(?:json|jsonl|md|txt)", path)
         or re.fullmatch(r"tests/(?:[a-zA-Z0-9_]+/)*[a-zA-Z0-9_]+\.py", path)
         or re.fullmatch(r"sql/[a-zA-Z0-9_-]+\.sql", path)
